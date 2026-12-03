@@ -71,15 +71,29 @@ def build(directory):
         if len(batch)>=20000:
             db.executemany("INSERT OR IGNORE INTO alias VALUES (?,?,?,?)",batch);batch.clear()
     db.executemany("INSERT OR IGNORE INTO alias VALUES (?,?,?,?)",batch);db.commit()
+    # A verified spelling alias for the existing GeoNames locality, not a new record.
+    if 294538 in ids:
+        db.executemany('INSERT OR IGNORE INTO alias VALUES (?,?,?,?)',[(294538,'he','כפר הרי״ף',1),(294538,'he','כפר הריף',0)])
+        db.commit()
     del ids
     for (c,) in db.execute("SELECT DISTINCT country FROM place"):
+        countries.setdefault(c,{"code":c,"name":c,"id":None})
+    for k in admin:
+        c=k.split(".")[0]
         countries.setdefault(c,{"code":c,"name":c,"id":None})
     emitted=collections.Counter()
     db.execute("CREATE TABLE emitted(id INTEGER PRIMARY KEY)")
     manifest=[]
+    def aliases(i):
+        return [list(r) for r in db.execute('SELECT lang,name,preferred FROM alias WHERE id=?',(i,))] if i else []
+    region_index_count=0
+    admin_reference_coverage=set()
     for c,info in sorted(countries.items()):
         regions=[]
-        for (a1,) in db.execute("SELECT DISTINCT a1 FROM place WHERE country=? ORDER BY a1",(c,)):
+        region_choices=[]
+        a1_codes={r[0] for r in db.execute("SELECT DISTINCT a1 FROM place WHERE country=?",(c,))}
+        a1_codes.update(k.split(".")[1] for k in admin if k.startswith(c+".") and len(k.split("."))>=2)
+        for a1 in sorted(a1_codes):
             code=c+"."+a1
             region=admin.get(code,{"code":code,"name":a1 or "Unspecified region","id":None})
             shard=f"places/{safe_code(c)}/{safe_code(a1)}.json.gz"
@@ -96,8 +110,47 @@ def build(directory):
             if checked!=records: raise AssertionError("Shard round-trip mismatch "+shard)
             db.executemany("INSERT INTO emitted VALUES (?)",((r[0],) for r in checked))
             for r in checked: emitted[(c,r[4])]+=1
-            regions.append({**region,"path":shard,"count":len(checked)})
-        manifest.append({**info,"regions":regions})
+            a1_choice={**region,"key":code,"a1":a1,"prefix":[],"path":shard,"count":len(checked),"aliases":aliases(region["id"])}
+            if code in admin: admin_reference_coverage.add(code)
+            regions.append(a1_choice)
+            region_choices.append(a1_choice)
+            # Keep lower administrative levels searchable; link by actual GeoNames admin codes.
+            seen={code}
+            for r in checked:
+                if r[4]!="A" or not re.fullmatch(r"ADM[1-5]",r[5]): continue
+                level=int(r[5][-1])
+                if level==1:
+                    if not a1_choice["id"]:
+                        a1_choice.update({"id":r[0],"name":r[6],"aliases":r[10]})
+                    elif a1_choice["id"]!=r[0]:
+                        region_choices.append({"key":"id:"+str(r[0]),"id":r[0],"name":r[6],"aliases":r[10],"a1":a1,"prefix":[],"path":shard,"count":len(checked),"parent":a1_choice["name"]})
+                    continue
+                prefix=list(r[1:level])
+                key=code+"."+".".join(prefix)
+                if level>4 or not all(prefix):
+                    # ADM5 or incomplete codes: preserve the subdivision, but don't invent membership.
+                    key="id:"+str(r[0])
+                    prefix=None
+                elif key in seen:
+                    key="id:"+str(r[0])
+                seen.add(key)
+                if key in admin: admin_reference_coverage.add(key)
+                region_choices.append({"key":key,"id":r[0],"name":r[6],"aliases":r[10],"a1":a1,"prefix":prefix,"path":shard,"parent":a1_choice["name"]})
+            for k,v in admin.items():
+                if not k.startswith(code+".") or len(k.split("."))!=3: continue
+                admin_reference_coverage.add(k)
+                if k not in seen:
+                    region_choices.append({**v,"key":k,"aliases":aliases(v["id"]),"a1":a1,"prefix":[k.split(".")[2]],"path":shard,"parent":a1_choice["name"]})
+        if not regions:
+            shard=f"places/{safe_code(c)}/none.json.gz"
+            write_json(OUT/shard,[])
+            region_choices.append({"key":c+".","id":None,"name":"Unspecified region","aliases":[],"a1":"","prefix":[],"path":shard,"count":0})
+        region_path=f"regions/{safe_code(c)}.json.gz"
+        write_json(OUT/region_path,region_choices)
+        with gzip.open(OUT/region_path,"rt",encoding="utf-8") as f:
+            if json.load(f)!=region_choices: raise AssertionError("Region index mismatch "+c)
+        region_index_count+=len(region_choices)
+        manifest.append({**info,"aliases":aliases(info["id"]),"region_path":region_path})
     if emitted!=source_counts: raise AssertionError("Country/class counts differ")
     missing=db.execute("SELECT count(*) FROM place p LEFT JOIN emitted e ON e.id=p.id WHERE e.id IS NULL").fetchone()[0]
     extra=db.execute("SELECT count(*) FROM emitted e LEFT JOIN place p ON p.id=e.id WHERE p.id IS NULL").fetchone()[0]
@@ -105,10 +158,15 @@ def build(directory):
     write_json(OUT/"countries.json.gz",manifest)
     write_json(OUT/"admin.json.gz",admin)
     report={"source":"GeoNames (CC BY 4.0) https://www.geonames.org/","countries_and_territories":len(countries),"admin1_admin2_reference_records":len(admin),"included_records":sum(source_counts.values()),"counts_by_class":dict(collections.Counter({k:sum(n for (c,cls),n in source_counts.items() if cls==k) for k in {cls for c,cls in source_counts}})),"missing_ids":missing,"extra_ids":extra,"country_class_counts_match":True,"zero_population_localities":db.execute("SELECT count(*) FROM place WHERE cls='P' AND population=0").fetchone()[0],"unassigned_country_records":sum(n for (c,cls),n in source_counts.items() if c=="ZZ"),"localities_without_timezone":db.execute("SELECT count(*) FROM place WHERE cls='P' AND tz=''").fetchone()[0],"translated_aliases":db.execute("SELECT count(*) FROM alias").fetchone()[0],"country_counts":{c:sum(n for (cc,cls),n in source_counts.items() if cc==c) for c in countries}}
+    report["region_choices"]=region_index_count
+    report["admin_reference_missing"]=len(set(admin)-admin_reference_coverage)
+    if report["admin_reference_missing"]: raise AssertionError("Administrative reference records omitted")
     report["small_israel_samples"]={}
     for name in ["באר שבע","מודיעין","כפר מנחם","נחל עוז","שדה בוקר","כפר הרי״ף","נווה שלום","עין גדי","Beersheba","Modiin","Kfar Menahem","Nahal Oz","Sde Boker","Kfar HaRif","Neve Shalom","Ein Gedi"]:
         rows=db.execute("SELECT id,name,code FROM place WHERE country='IL' AND cls='P' AND (name LIKE ? OR ascii LIKE ? OR EXISTS(SELECT 1 FROM alias WHERE id=place.id AND name LIKE ?)) LIMIT 10",("%"+name+"%",)*3).fetchall()
         report["small_israel_samples"][name]=rows
+    for name in ["באר שבע","מודיעין","כפר מנחם","נחל עוז","שדה בוקר","כפר הרי״ף","נווה שלום","עין גדי"]:
+        if not report["small_israel_samples"][name]: raise AssertionError("Missing Hebrew sample "+name)
     report["source_files"]={n:{"bytes":p.stat().st_size,"sha256":hashlib.file_digest(p.open("rb"),"sha256").hexdigest()} for n,p in sources.items()}
     report["catalogue_bytes"]=sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     (OUT/"audit.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
