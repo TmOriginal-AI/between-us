@@ -106,9 +106,10 @@ def build(directory):
     write_json(OUT/"admin.json.gz",admin)
     report={"source":"GeoNames (CC BY 4.0) https://www.geonames.org/","countries_and_territories":len(countries),"admin1_admin2_reference_records":len(admin),"included_records":sum(source_counts.values()),"counts_by_class":dict(collections.Counter({k:sum(n for (c,cls),n in source_counts.items() if cls==k) for k in {cls for c,cls in source_counts}})),"missing_ids":missing,"extra_ids":extra,"country_class_counts_match":True,"zero_population_localities":db.execute("SELECT count(*) FROM place WHERE cls='P' AND population=0").fetchone()[0],"unassigned_country_records":sum(n for (c,cls),n in source_counts.items() if c=="ZZ"),"localities_without_timezone":db.execute("SELECT count(*) FROM place WHERE cls='P' AND tz=''").fetchone()[0],"translated_aliases":db.execute("SELECT count(*) FROM alias").fetchone()[0],"country_counts":{c:sum(n for (cc,cls),n in source_counts.items() if cc==c) for c in countries}}
     report["small_israel_samples"]={}
-    for name in ["Be'er Sheva","Modi'in","Kfar Menahem","Nahal Oz","Sde Boker","Kfar HaRif","Neve Shalom","Ein Gedi"]:
+    for name in ["באר שבע","מודיעין","כפר מנחם","נחל עוז","שדה בוקר","כפר הרי״ף","נווה שלום","עין גדי","Beersheba","Modiin","Kfar Menahem","Nahal Oz","Sde Boker","Kfar HaRif","Neve Shalom","Ein Gedi"]:
         rows=db.execute("SELECT id,name,code FROM place WHERE country='IL' AND cls='P' AND (name LIKE ? OR ascii LIKE ? OR EXISTS(SELECT 1 FROM alias WHERE id=place.id AND name LIKE ?)) LIMIT 10",("%"+name+"%",)*3).fetchall()
         report["small_israel_samples"][name]=rows
+    report["source_files"]={n:{"bytes":p.stat().st_size,"sha256":hashlib.file_digest(p.open("rb"),"sha256").hexdigest()} for n,p in sources.items()}
     report["catalogue_bytes"]=sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     (OUT/"audit.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2),flush=True)
