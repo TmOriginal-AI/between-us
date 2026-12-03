@@ -1,0 +1,33 @@
+name: Validate full location catalogue
+on:
+  push:
+    branches: [location-catalogue-v099]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify GeoNames catalogue
+        run: python3 scripts/build_location_catalogue.py /tmp/location-catalogue
+      - name: Audit summary
+        run: |
+          echo '### GeoNames catalogue audit' >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/location-catalogue/audit.json >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit verified catalogue to staging branch only
+        if: github.ref == 'refs/heads/location-catalogue-v099'
+        run: |
+          mkdir -p location-catalogue
+          cp -a /tmp/location-catalogue/. location-catalogue/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add location-catalogue
+          if ! git diff --cached --quiet; then
+            git commit -m "Store audited GeoNames catalogue 0.9.9"
+            git push origin HEAD:refs/heads/location-catalogue-v099
+          fi
