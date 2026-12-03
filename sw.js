@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='between-us-shell-0.9.9.3',PREFIX='between-us-shell-';
+const CACHE='between-us-shell-0.9.9.4',PREFIX='between-us-shell-';
 const scope=new URL(self.registration.scope);
 const shell=new URL('index.html',scope).href;
 const assets=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(p=>new URL(p,scope).href);
@@ -10,7 +10,7 @@ function route(request){if(request.method!=='GET')return null;const u=new URL(re
  if(request.mode==='navigate'){
   const relative=u.pathname.slice(scope.pathname.length);
   if(relative!==''&&relative!=='index.html'&&relative!=='account.html')return null;
-  const allowed=relative==='account.html'?['v','view','day']:['v','page','offline'];
+  const allowed=relative==='account.html'?['v','view','day','next']:['v','page','offline'];
   if([...u.searchParams.keys()].some(k=>!allowed.includes(k)))return null;
   return relative==='account.html'?'account':'home';
  }
@@ -18,5 +18,5 @@ function route(request){if(request.method!=='GET')return null;const u=new URL(re
 }
 self.addEventListener('fetch',event=>{const kind=route(event.request);if(!kind)return;
  if(kind==='asset'){event.respondWith((async()=>{const c=await caches.open(CACHE);return await c.match(event.request.url)||fetch(event.request)})());return}
- event.respondWith((async()=>{try{return await fetch(event.request)}catch(e){if(kind==='account')return Response.redirect(new URL('./?offline=1',scope).href,302);const c=await caches.open(CACHE);const page=await c.match(shell);if(page)return page;return new Response('Between Us is offline. Connect to the internet and reopen the app.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})}})());
+ event.respondWith((async()=>{try{return await fetch(event.request)}catch(e){if(kind==='account')return new Response('Between Us requires an internet connection to sign in.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});const c=await caches.open(CACHE);const page=await c.match(shell);if(page)return page;return new Response('Between Us is offline. Connect to the internet and reopen the app.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}})}})());
 });
