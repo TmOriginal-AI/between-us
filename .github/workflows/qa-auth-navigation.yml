@@ -643,6 +643,37 @@ jobs:
               assert.deepEqual(locationSearch.unknown,[]);
               assert.deepEqual(locationSearch.limited,['1','2']);
               console.log('PASS location autocomplete normalization ranking and aliases',width);
+              const canonicalSelection=await page.evaluate(()=>{
+                const original=locDraft;
+                try{
+                  const d=ensureLocDraft();
+                  const country={key:'QA',name:'QA Country',canonical:'QA Country'};
+                  const region={key:'QA-R',name:'QA Region',canonical:'QA Region'};
+                  const city={key:'123',name:'Localized City',canonical:'Canonical City'};
+                  d.mode='auto';
+                  d.keys={country:'QA',region:'QA-R',city:'123'};
+                  d.selected={country,region,city};
+                  d.rows={country:[country],region:[region],city:[city]};
+                  d.status={country:'ready',region:'ready',city:'ready'};
+                  const selected=locationValues();
+                  locSelect('city','unknown');
+                  const unknownIgnored=d.keys.city==='123';
+                  locClearChildren('region');
+                  let missingRejected=false;
+                  try{locationValues()}catch(e){missingRejected=e.message==='LOCATION_REQUIRED'}
+                  const cityCleared=!d.keys.city&&!d.selected.city&&d.rows.city.length===0;
+                  locClearChildren('country');
+                  const regionCleared=!d.keys.region&&!d.selected.region&&d.rows.region.length===0;
+                  return {selected,unknownIgnored,missingRejected,cityCleared,regionCleared};
+                }finally{locDraft=original}
+              });
+              assert.equal(canonicalSelection.selected.city,'Canonical City');
+              assert.equal(canonicalSelection.selected.locality_key,'123');
+              assert.equal(canonicalSelection.unknownIgnored,true);
+              assert.equal(canonicalSelection.missingRejected,true);
+              assert.equal(canonicalSelection.cityCleared,true);
+              assert.equal(canonicalSelection.regionCleared,true);
+              console.log('PASS canonical location selection and dependent field invalidation',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
