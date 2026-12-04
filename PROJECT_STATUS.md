@@ -1,5 +1,5 @@
 # BETWEEN US | Project status and handoff
-Updated: 2026-12-04. Application version: 0.10.3.
+Updated: 2026-12-04. Application version: 0.10.4.
 Repository: https://github.com/TmOriginal-AI/between-us
 Live app: https://tmoriginal-ai.github.io/between-us/
 QA: https://github.com/TmOriginal-AI/between-us/actions
@@ -81,3 +81,10 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 54: https://github.com/TmOriginal-AI/between-us/actions/runs/47418807409 - failed because mocked pair status omitted personal clock preferences.
 - Run 55: https://github.com/TmOriginal-AI/between-us/actions/runs/47419679216 - 104 PASS, 52 per viewport, corrected mock status and local preferences across navigation and reload. No application code changes.
 - Seven of twelve checklist items have initial automated coverage; real account persistence and physical device testing remain open. Next: clock and date consistency across screens, then location autocomplete, canonical selection, catalogue and couple zone synchronization. Next checkpoint by run 60 or phase completion.
+
+
+## Phase 6 checkpoint through run 60
+- Run 57: https://github.com/TmOriginal-AI/between-us/actions/runs/47421097068 - failed vertical clock alignment on mobile.
+- Version 0.10.4 aligns shared header geometry in account.html and index.html and updates service worker cache.
+- Run 60: https://github.com/TmOriginal-AI/between-us/actions/runs/47422089347 - 106 PASS, 53 per viewport, clock/date/header consistency across tested screens within 2 CSS pixels. No assertion errors.
+- Eight of twelve phase 6 checklist items have initial automated coverage. Remaining: location autocomplete, canonical selection, catalogue validation, couple zone synchronization. Real account persistence and physical device testing remain open. Next checkpoint by run 65 or phase completion.
