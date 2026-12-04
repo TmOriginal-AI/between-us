@@ -674,6 +674,27 @@ jobs:
               assert.equal(canonicalSelection.cityCleared,true);
               assert.equal(canonicalSelection.regionCleared,true);
               console.log('PASS canonical location selection and dependent field invalidation',width);
+              const catalogue=await page.evaluate(async()=>{
+                const countries=locCountryRows(await catalogueRead('countries.json.gz'));
+                const country=countries.find(c=>c.key==='IL');
+                const regions=locRegionRows(await catalogueRead(country.region_path));
+                const regionKeys=regions.map(r=>r.key);
+                const cities=[];
+                for(const region of regions){
+                  const raw=await catalogueRead(region.path);
+                  cities.push(...locCityRows(raw,region));
+                }
+                return {countries:countries.length,countryUnique:new Set(countries.map(c=>c.key)).size===countries.length,regions:regions.length,regionUnique:new Set(regionKeys).size===regionKeys.length,cityCount:cities.length,jerusalem:cities.some(c=>c.canonical==='Jerusalem'&&c.zone==='Asia/Jerusalem'),validKeys:cities.every(c=>c.key&&c.canonical),validZones:cities.every(c=>!c.zone||validZone(c.zone))};
+              });
+              assert.ok(catalogue.countries>=249);
+              assert.equal(catalogue.countryUnique,true);
+              assert.ok(catalogue.regions>0);
+              assert.equal(catalogue.regionUnique,true);
+              assert.ok(catalogue.cityCount>0);
+              assert.equal(catalogue.jerusalem,true);
+              assert.equal(catalogue.validKeys,true);
+              assert.equal(catalogue.validZones,true);
+              console.log('PASS real catalogue loading country region locality and zones',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
