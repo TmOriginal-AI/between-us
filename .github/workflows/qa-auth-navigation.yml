@@ -99,6 +99,27 @@ jobs:
               await page.getByText('QA private account A',{exact:true}).waitFor();
               assert.equal(await page.getByText('QA private account B',{exact:true}).count(),0);
               console.log('PASS account isolation, persistence and logout (mock)',width);
+              const sessionKey='between-us-account-session-v1';
+              let refreshCalls=0;
+              await page.route('**/auth/v1/token?grant_type=refresh_token',async r=>{
+                refreshCalls++;
+                assert.equal(r.request().postDataJSON().refresh_token,'qa-mock-refresh');
+                await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({access_token:'qa-renewed-token',refresh_token:'qa-renewed-refresh',expires_in:3600})});
+              });
+              await page.evaluate(k=>{const s=JSON.parse(sessionStorage.getItem(k));s.expires_at=Date.now()-1000;sessionStorage.setItem(k,JSON.stringify(s));},sessionKey);
+              await page.reload();
+              await page.getByText('QA private account A',{exact:true}).waitFor();
+              assert.equal(refreshCalls,1);
+              assert.equal(await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)).access_token,sessionKey),'qa-renewed-token');
+              console.log('PASS expired session refresh (mock)',width);
+              await page.unroute('**/auth/v1/token?grant_type=refresh_token');
+              await page.route('**/auth/v1/token?grant_type=refresh_token',r=>r.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error_code:'refresh_token_not_found'})}));
+              await page.evaluate(k=>{const s=JSON.parse(sessionStorage.getItem(k));s.expires_at=Date.now()-1000;sessionStorage.setItem(k,JSON.stringify(s));},sessionKey);
+              await page.reload();
+              await page.waitForURL(/account\.html/);
+              await page.locator('form[data-form="login"]').waitFor();
+              assert.equal(await page.locator('nav.app-nav:visible').count(),0);
+              console.log('PASS rejected refresh relocks app (mock)',width);
               assert.deepEqual(errors,[]);
               await ctx.close();
             }
