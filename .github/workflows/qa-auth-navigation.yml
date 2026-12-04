@@ -236,6 +236,17 @@ jobs:
               await page.goto('http://localhost:8765/index.html?page=settings');
               assert.equal(await page.locator('#name').inputValue(),'');
               console.log('PASS personal nickname settings persistence (mock)',width);
+              await page.locator('#name').fill('  QA trimmed nickname  ');
+              await page.locator('button[onclick^="db.name="]').click();
+              await page.goto('http://localhost:8765/index.html?page=settings');
+              assert.equal(await page.locator('#name').inputValue(),'QA trimmed nickname');
+              assert.equal(await page.locator('#name').getAttribute('maxlength'),'40');
+              assert.equal(await page.locator('a[href="account.html?view=password"]').count(),1);
+              await page.locator('#name').fill('');
+              await page.locator('button[onclick^="db.name="]').click();
+              await page.goto('http://localhost:8765/index.html?page=actions');
+              await page.getByText('QA private account A',{exact:true}).waitFor();
+              console.log('PASS settings nickname trimming, length limit and existing action preservation (mock)',width);
               await page.goto('http://localhost:8765/account.html?view=space');
               await page.locator('.space-account-link').waitFor();
               assert.equal(await page.locator('.space-tabs').count(),0);
