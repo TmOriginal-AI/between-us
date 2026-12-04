@@ -720,7 +720,8 @@ jobs:
               const accountTranslations=await page.evaluate(()=>{
                 const langs=['he','en','es','fr','ar','pt','ru','de'];
                 const keys=Object.keys(D.en);
-                return {languages:Object.keys(D).sort(),missing:langs.flatMap(l=>keys.filter(k=>typeof D[l]?.[k]!=='string'||!D[l][k].trim()).map(k=>l+':'+k))};
+                const valid=(reference,value)=>typeof reference==='string'?typeof value==='string'&&!!value.trim():Array.isArray(reference)?Array.isArray(value)&&value.length===reference.length&&reference.every((v,i)=>valid(v,value[i])):reference&&typeof reference==='object'?!!value&&typeof value==='object'&&Object.keys(reference).every(k=>valid(reference[k],value[k])):typeof value===typeof reference;
+                return {languages:Object.keys(D).sort(),missing:langs.flatMap(l=>keys.filter(k=>!valid(D.en[k],D[l]?.[k])).map(k=>l+':'+k))};
               });
               assert.deepEqual(accountTranslations.languages,['ar','de','en','es','fr','he','pt','ru']);
               assert.deepEqual(accountTranslations.missing,[]);
