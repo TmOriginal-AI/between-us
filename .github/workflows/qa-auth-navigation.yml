@@ -258,6 +258,7 @@ jobs:
               await page.getByText('QA private account A',{exact:true}).waitFor();
               let mockNotes=[];
               let alternatePair=false;
+              let mockClockMode='auto',mockClockZone='UTC';
               let incomingFixture=false;
               let mockTasks=[];
               let mockEntries=[];
@@ -271,7 +272,7 @@ jobs:
                 const name=route.request().url().split('between_us_').pop();
                 const now=new Date().toISOString();
                 const fixtures={
-                  pair_status_v2:{paired:true,pair_id:'qa-pair',my_name:'QA A',partner_name:'QA B'},
+                  pair_status_v2:{paired:true,pair_id:'qa-pair',my_name:'QA A',partner_name:'QA B',personal_mode:mockClockMode,personal_zone:mockClockZone},
                   shared_list:[{id:'qa-note',mine:false,body:'QA partner message',created_at:now}],
                   daily_status_v2:{day:'2026-12-04',question:0,mine:mockDaily,revealed:mockDaily!==null&&partnerDailyReady,partner:mockDaily!==null&&partnerDailyReady?'QA partner daily answer':null},
                   emotional_status_v3:{day:'2026-12-04',mine:mockEmotion,mine_stored:!!mockEmotion,partner:partnerEmotionVisible?{mood:1,needs:[2],relationship:[0],updated_at:now}:null},
@@ -574,14 +575,18 @@ jobs:
               assert.equal(zonePreferences.fallback,zonePreferences.detected);
               assert.equal(zonePreferences.mode,'auto');
               console.log('PASS automatic and manual personal time zone selection',width);
+              mockClockMode='manual';mockClockZone='Asia/Kathmandu';
               await page.evaluate(()=>setClockPrefs('manual','Asia/Kathmandu'));
               assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(CLOCK_KEY))),{mode:'manual',zone:'Asia/Kathmandu'});
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.locator('nav.app-nav').waitFor();
+              await page.waitForFunction(()=>!pairLoading&&personalZone()==='Asia/Kathmandu');
               assert.equal(await page.evaluate(()=>personalZone()),'Asia/Kathmandu');
               await page.reload();
               await page.locator('nav.app-nav').waitFor();
+              await page.waitForFunction(()=>!pairLoading&&personalZone()==='Asia/Kathmandu');
               assert.equal(await page.evaluate(()=>personalZone()),'Asia/Kathmandu');
+              mockClockMode='auto';mockClockZone='UTC';
               await page.evaluate(()=>setClockPrefs('auto',deviceZone()));
               await page.goto('http://localhost:8765/account.html?view=space');
               await page.locator('#emotional-space').waitFor();
