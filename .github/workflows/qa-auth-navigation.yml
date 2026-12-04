@@ -556,6 +556,24 @@ jobs:
               assert.equal(clockCases.winter,'14:00');
               assert.equal(clockCases.summer,'15:00');
               console.log('PASS account time zone validation and local day boundaries',width);
+              const zonePreferences=await page.evaluate(()=>{
+                const original={...clockPrefs};
+                try{
+                  const detected=Intl.DateTimeFormat().resolvedOptions().timeZone;
+                  setClockPrefs('auto','Asia/Jerusalem');
+                  const auto=personalZone();
+                  setClockPrefs('manual','Asia/Kathmandu');
+                  const manual=personalZone();
+                  setClockPrefs('manual','Invalid/Zone');
+                  const fallback=personalZone();
+                  return {detected,auto,manual,fallback,mode:clockPrefs.mode};
+                }finally{setClockPrefs(original.mode,original.zone)}
+              });
+              assert.equal(zonePreferences.auto,zonePreferences.detected);
+              assert.equal(zonePreferences.manual,'Asia/Kathmandu');
+              assert.equal(zonePreferences.fallback,zonePreferences.detected);
+              assert.equal(zonePreferences.mode,'auto');
+              console.log('PASS automatic and manual personal time zone selection',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
