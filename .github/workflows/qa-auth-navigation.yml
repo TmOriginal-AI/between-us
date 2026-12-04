@@ -40,6 +40,20 @@ jobs:
               await page.locator('[data-action="forgot"]').click();
               await page.locator('form[data-form="forgot"]').waitFor();
               await page.locator('[data-action="login"]').click();
+              await page.locator('[data-action="forgot"]').click();
+              await page.locator('form[data-form="forgot"]').waitFor();
+              let recoveryBody;
+              await page.route('**/auth/v1/recover?*',async r=>{
+                recoveryBody=r.request().postDataJSON();
+                await r.fulfill({status:200,contentType:'application/json',body:'{}'});
+              });
+              await page.locator('#email').fill('qa@example.invalid');
+              await page.locator('form[data-form="forgot"] button').last().click();
+              await page.locator('form[data-form="login"]').waitFor();
+              assert.equal(recoveryBody.email,'qa@example.invalid');
+              assert.equal(recoveryBody.code_challenge_method,'s256');
+              assert.match(recoveryBody.code_challenge,/^[A-Za-z0-9_-]{43}$/);
+              console.log('PASS recovery request with PKCE (mock)',width);
               await page.route('**/auth/v1/token?grant_type=password',r=>r.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials'})}));
               await page.locator('#email').fill('qa@example.invalid');
               await page.locator('#password').fill('InvalidTest123!');
