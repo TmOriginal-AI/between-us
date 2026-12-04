@@ -264,6 +264,7 @@ jobs:
               let mockEmotion=null;
               let partnerEmotionVisible=true;
               let mockDaily=null;
+              let partnerDailyReady=true;
               let partnerTaskStatus='pending';
               await page.route('**/rest/v1/rpc/between_us_*',async route=>{
                 const name=route.request().url().split('between_us_').pop();
@@ -271,7 +272,7 @@ jobs:
                 const fixtures={
                   pair_status_v2:{paired:true,pair_id:'qa-pair',my_name:'QA A',partner_name:'QA B'},
                   shared_list:[{id:'qa-note',mine:false,body:'QA partner message',created_at:now}],
-                  daily_status_v2:{day:'2026-12-04',question:0,mine:mockDaily,revealed:mockDaily!==null,partner:mockDaily!==null?'QA partner daily answer':null},
+                  daily_status_v2:{day:'2026-12-04',question:0,mine:mockDaily,revealed:mockDaily!==null&&partnerDailyReady,partner:mockDaily!==null&&partnerDailyReady?'QA partner daily answer':null},
                   emotional_status_v3:{day:'2026-12-04',mine:mockEmotion,mine_stored:!!mockEmotion,partner:partnerEmotionVisible?{mood:1,needs:[2],relationship:[0],updated_at:now}:null},
                   tasks_list:[{id:'qa-task',mine:false,title:'QA partner task',template_id:null,status:partnerTaskStatus,due_on:'2026-12-04'},...mockTasks],
                   entries_list:[{id:'qa-memory',kind:'memory',mine:false,title:'QA shared memory',body:'QA memory body',entry_date:'2026-12-01',created_at:now},{id:'qa-calendar-display',kind:'event',mine:false,title:'QA recurring calendar display',body:'QA calendar description',entry_date:'2026-12-04',event_type:0,repeat_rule:'weekly',created_at:now}]
@@ -478,6 +479,18 @@ jobs:
               assert.equal(await page.getByText('QA partner daily answer',{exact:true}).count(),0);
               assert.equal(mockDaily,null);
               console.log('PASS daily question submission, reveal, reload and withdrawal (mock)',width);
+              partnerDailyReady=false;
+              await page.locator('#daily-body').fill('QA daily synchronization answer');
+              await page.locator('form[data-form="daily"] button').click();
+              await page.getByText('QA daily synchronization answer',{exact:true}).waitFor();
+              assert.equal(await page.getByText('QA partner daily answer',{exact:true}).count(),0);
+              partnerDailyReady=true;
+              await page.getByText('QA partner daily answer',{exact:true}).waitFor({timeout:20000});
+              assert.equal(await page.getByText('QA partner daily answer',{exact:true}).count(),1);
+              partnerDailyReady=false;
+              await page.getByText('QA partner daily answer',{exact:true}).waitFor({state:'detached',timeout:20000});
+              await page.getByText('QA daily synchronization answer',{exact:true}).waitFor();
+              console.log('PASS automatic daily answer reveal and concealment (mock)',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
