@@ -41,6 +41,13 @@ Run 36: https://github.com/TmOriginal-AI/between-us/actions/runs/47368088014 - 7
 Run 37: https://github.com/TmOriginal-AI/between-us/actions/runs/47368915062 - 78 PASS, synthetic local reset and account isolation.
 Run 38: https://github.com/TmOriginal-AI/between-us/actions/runs/47373773754 - 80 PASS, read-only calendar recurrence and task display, 40 per viewport.
 
+Run 40: https://github.com/TmOriginal-AI/between-us/actions/runs/47378431408 - 82 PASS, automatic incoming message refresh.
+Run 41: https://github.com/TmOriginal-AI/between-us/actions/runs/47380036080 - 84 PASS, automatic partner task status refresh.
+Run 42: https://github.com/TmOriginal-AI/between-us/actions/runs/47382125122 - 86 PASS (43 per viewport), automatic shared memory refresh. No assertion errors.
+
+## Phase 5 progress
+Three of nine synchronization groups passed synthetic browser checks: messages, tasks, memories. Emotional sharing refresh test committed as ba73202d7b27a82227ca0b3832b84d05499fa940; result pending verification. Remaining groups: emotional sharing, daily answers, network interruption/recovery, concurrent operations, cross-pair isolation, pair changes. Actual backend synchronization and isolation remain unverified.
+
 ## Phase 4 remaining work
 Settings and read-only calendar display checks passed. Calendar event creation/deletion remains open; do not retry blocked operation unchanged or bypass restrictions. Do not mark actual synchronization or backend permissions verified from mock results.
 Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current workflow and account.html before editing. Restore unpaired mock after paired checks. Verify logs and report exact run URL. No application version bump for workflow-only changes.
@@ -57,4 +64,4 @@ Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current work
 - Location catalogue prior audit: 254 countries/territories, 6,191,039 records against selected source, 1,893 without timezone, 3 unassigned country records. Formal location/time QA still pending.
 
 ## Resume instructions
-Read this file and current repository code. Verify latest QA run before making changes. Continue phase 5 with synchronization review and synthetic tests; phase 4 calendar writes remain open, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 43 or earlier if a phase completes.
+Read this file and current repository code. Verify latest QA run before making changes. Continue phase 5 with synchronization review and synthetic tests; phase 4 calendar writes remain open, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 48 or earlier if a phase completes.
