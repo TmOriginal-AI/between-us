@@ -73,3 +73,11 @@ Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current work
 
 ## Resume instructions
 Read this file and current repository code. Verify latest QA run before making changes. Continue phase 6 with location and time QA; phase 4 calendar writes remain open, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 55 or earlier if a phase completes.
+
+
+## Phase 6 checkpoint through run 55
+- Run 52: https://github.com/TmOriginal-AI/between-us/actions/runs/47405972302 - 100 PASS, zone validation and local day boundaries, Israel seasonal offsets.
+- Run 53: https://github.com/TmOriginal-AI/between-us/actions/runs/47417775148 - 102 PASS, automatic and manual zone selection logic.
+- Run 54: https://github.com/TmOriginal-AI/between-us/actions/runs/47418807409 - failed because mocked pair status omitted personal clock preferences.
+- Run 55: https://github.com/TmOriginal-AI/between-us/actions/runs/47419679216 - 104 PASS, 52 per viewport, corrected mock status and local preferences across navigation and reload. No application code changes.
+- Seven of twelve checklist items have initial automated coverage; real account persistence and physical device testing remain open. Next: clock and date consistency across screens, then location autocomplete, canonical selection, catalogue and couple zone synchronization. Next checkpoint by run 60 or phase completion.
