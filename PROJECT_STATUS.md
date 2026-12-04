@@ -1,0 +1,49 @@
+# BETWEEN US | Project status and handoff
+Updated: 2026-12-04. Application version: 0.10.3.
+Repository: https://github.com/TmOriginal-AI/between-us
+Live app: https://tmoriginal-ai.github.io/between-us/
+QA: https://github.com/TmOriginal-AI/between-us/actions
+
+## Working agreement
+Stabilize existing functionality before adding features. Work through phases in order where possible; deferred real-account checks remain open. Fix defects and rerun regression. Bump application version only for application changes; 1.0.0 only after acceptance. No changes to real accounts or personal data during automated testing. Use synthetic browser fixtures; distinguish mock tests from actual backend and device tests. User will perform real-account checks when at a computer. Stay on free service tier. No credentials or personal records in this public file.
+Update this file every five QA runs, at each phase completion, and before handoff to a new chat. Chat capacity cannot be measured reliably.
+
+## Roadmap
+1. Accounts/authentication: 7/13 checklist items (54%); actual signup, verification, login/recovery/password/logout checks remain to be completed as applicable.
+2. Security/privacy: 5/7 checklist items (71%, not a security score). Practical authorization tests and leaked-password protection remain open; paid tier not approved.
+3. Navigation: completed defined mock checklist; actual device/account acceptance still pending.
+4. Functionality: in progress, see below.
+5. Couple synchronization and actual cross-pair isolation: pending.
+6. Location/time: pending formal QA.
+7. UI/languages: pending.
+8. Performance/stability: pending.
+9. Regression: pending final comprehensive pass.
+10. Acceptance: pending.
+
+## Latest verified QA
+Run 26: https://github.com/TmOriginal-AI/between-us/actions/runs/47346725325
+Commit 88e4b0adf32648bb059cf255099912078eba407d. Completed successfully: 62 PASS markers, 31 per viewport (390 and 1280 px), no reported assertion errors. These are grouped mock browser checks, not 62 independent production tests.
+Workflow: .github/workflows/qa-auth-navigation.yml. Playwright Chromium, local HTTP server, mocked auth and REST, service workers blocked.
+Run 24: 58 PASS, personal nickname persistence/removal and unpaired space access.
+Run 25: 60 PASS, paired tabs, partner fixture display and action visibility.
+Run 26: 62 PASS, shared message creation, reload persistence, deletion and preservation of partner message.
+Earlier coverage: guest route locks, auth forms/rejected login, mock recovery PKCE, refresh and timeout, account-scoped local data isolation, navigation/history, actions and journal lifecycle, personal check-in creation/update/history, guided conversation steps/history/deletion.
+Node 20 action deprecation warning previously observed; action upgrade deferred.
+
+## Phase 4 next work
+Next run: test couple task lifecycle using mock server state and request assertions (proposal, partner acceptance where applicable, completion, reopening/deletion, reload and cancellation). Then test memories, emotional sharing/update/withdrawal, daily question answer/reveal/withdrawal and remaining calendar/settings behavior. Do not mark actual synchronization or backend permissions verified from mock results.
+Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current workflow and account.html before editing. Restore unpaired mock after paired checks. Verify logs and report exact run URL. No application version bump for workflow-only changes.
+
+## Implemented fixes and open risks
+- 0.9.9.2/3: consistent clock/date placement, clock icon and navigation changes; location settings centralized in account.
+- 0.10.0: protected routes hidden until verified confirmed nonanonymous account; account navigation guarded; service worker route handling.
+- 0.10.1: local storage scoped to account ID; legacy unscoped data preserved but not automatically assigned. Recovery/migration of legacy data remains unresolved.
+- 0.10.2: 12-second request timeout covers response body in index/account.
+- 0.10.3: renamed renderHistory to avoid overriding window.history; navigation regression passed.
+- Database: seven private tables with RLS and no direct anon/authenticated table grants; 29 private functions and 28 public wrappers reviewed. Four private pair operations hardened against anonymous JWTs. Five supporting FK indexes added and verified valid; performance benefit not measured. Practical cross-pair isolation not yet tested.
+- Password change end-to-end mock write attempt was blocked by tool safety checks; not committed. Do not retry the blocked operation unchanged or bypass restrictions. Real checks remain deferred.
+- Potential transient auth redirect loop remains to investigate. No claim of production readiness.
+- Location catalogue prior audit: 254 countries/territories, 6,191,039 records against selected source, 1,893 without timezone, 3 unassigned country records. Formal location/time QA still pending.
+
+## Resume instructions
+Read this file and current repository code. Verify latest QA run before making changes. Continue phase 4 from couple tasks, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 30 or earlier if a phase completes.
