@@ -270,8 +270,8 @@ jobs:
                   shared_list:[{id:'qa-note',mine:false,body:'QA partner message',created_at:now}],
                   daily_status_v2:{day:'2026-12-04',question:0,mine:mockDaily,revealed:mockDaily!==null,partner:mockDaily!==null?'QA partner daily answer':null},
                   emotional_status_v3:{day:'2026-12-04',mine:mockEmotion,mine_stored:!!mockEmotion,partner:{mood:1,needs:[2],relationship:[0],updated_at:now}},
-                  tasks_list:[{id:'qa-task',mine:false,title:'QA partner task',template_id:null,status:partnerTaskStatus},...mockTasks],
-                  entries_list:[{id:'qa-memory',kind:'memory',mine:false,title:'QA shared memory',body:'QA memory body',entry_date:'2026-12-01',created_at:now}]
+                  tasks_list:[{id:'qa-task',mine:false,title:'QA partner task',template_id:null,status:partnerTaskStatus,due_on:'2026-12-04'},...mockTasks],
+                  entries_list:[{id:'qa-memory',kind:'memory',mine:false,title:'QA shared memory',body:'QA memory body',entry_date:'2026-12-01',created_at:now},{id:'qa-calendar-display',kind:'event',mine:false,title:'QA recurring calendar display',body:'QA calendar description',entry_date:'2026-12-04',event_type:0,repeat_rule:'weekly',created_at:now}]
                 };
                 const body=route.request().postDataJSON();
                 if(name==='shared_add'){
@@ -473,6 +473,16 @@ jobs:
               await page.locator('[data-action="calToday"]').click();
               await page.locator('.cal-day.today[aria-pressed="true"]').waitFor();
               console.log('PASS calendar leap year, month length, navigation limits and today (mock)',width);
+              await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
+              await page.locator('.calendar-entry').filter({hasText:'QA recurring calendar display'}).waitFor();
+              await page.locator('.calendar-entry.calendar-task').filter({hasText:'QA partner task'}).waitFor();
+              assert.equal(await page.locator('.calendar-entry').filter({hasText:'QA shared memory'}).count(),0);
+              await page.locator('[data-day="2026-12-11"]').click();
+              await page.locator('.calendar-entry').filter({hasText:'QA recurring calendar display'}).waitFor();
+              assert.equal(await page.locator('.calendar-entry.calendar-task').count(),0);
+              await page.locator('[data-day="2026-12-12"]').click();
+              assert.equal(await page.locator('.calendar-entry').count(),0);
+              console.log('PASS read-only calendar event recurrence and task display (mock)',width);
               await page.unroute('**/rest/v1/rpc/between_us_*');
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.getByText('QA private account A',{exact:true}).waitFor();
