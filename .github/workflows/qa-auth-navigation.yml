@@ -247,6 +247,7 @@ jobs:
               await page.getByText('QA private account A',{exact:true}).waitFor();
               let mockNotes=[];
               let mockTasks=[];
+              let mockEntries=[];
               let partnerTaskStatus='pending';
               await page.route('**/rest/v1/rpc/between_us_*',async route=>{
                 const name=route.request().url().split('between_us_').pop();
@@ -282,6 +283,19 @@ jobs:
                   else if(body.action==='delete')mockTasks=mockTasks.filter(t=>t.id!==body.task_id);
                   else item.status=next;
                 }
+                if(name==='entries_add'){
+                  assert.equal(body.expected_pair,'qa-pair');
+                  assert.equal(body.entry_kind,'memory');
+                  assert.equal(body.chosen_date,'2026-11-20');
+                  assert.equal(body.chosen_repeat,'none');
+                  mockEntries.push({id:'qa-own-memory',kind:body.entry_kind,mine:true,title:body.entry_title,body:body.entry_body,entry_date:body.chosen_date,created_at:now});
+                }
+                if(name==='entries_delete'){
+                  assert.equal(body.expected_pair,'qa-pair');
+                  assert.equal(body.entry_id,'qa-own-memory');
+                  mockEntries=[];
+                }
+                if(name==='entries_list')fixtures.entries_list.push(...mockEntries);
                 if(name==='shared_list')fixtures.shared_list.push(...mockNotes);
                 await route.fulfill({json:fixtures[name]??null});
               });
@@ -333,6 +347,26 @@ jobs:
               await partnerTask.locator('[data-transition="reopen"]').click();
               await partnerTask.locator('[data-transition="complete"]').waitFor();
               console.log('PASS couple task proposal, cancellation, deletion, acceptance, completion and reopening (mock)',width);
+              await page.locator('[data-action="spaceTab"][data-tab="memories"]').click();
+              const partnerMemory=page.locator('.calendar-entry').filter({hasText:'QA shared memory'});
+              await partnerMemory.waitFor();
+              assert.equal(await partnerMemory.locator('[data-action="entryDelete"]').count(),0);
+              await page.locator('#entry-memory-title').fill('QA own memory');
+              await page.locator('#entry-memory-date').fill('2026-11-20');
+              await page.locator('#entry-memory-body').fill('QA memory description');
+              await page.locator('form[data-kind="memory"] button').click();
+              const ownMemory=page.locator('.calendar-entry').filter({hasText:'QA own memory'});
+              await ownMemory.getByText('QA memory description',{exact:true}).waitFor();
+              await page.reload();
+              await ownMemory.waitFor();
+              page.once('dialog',d=>d.dismiss());
+              await ownMemory.locator('[data-action="entryDelete"]').click();
+              assert.equal(await ownMemory.count(),1);
+              page.once('dialog',d=>d.accept());
+              await ownMemory.locator('[data-action="entryDelete"]').click();
+              await ownMemory.waitFor({state:'detached'});
+              await partnerMemory.waitFor();
+              console.log('PASS shared memory creation, date, persistence and deletion confirmation (mock)',width);
               await page.unroute('**/rest/v1/rpc/between_us_*');
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.getByText('QA private account A',{exact:true}).waitFor();
