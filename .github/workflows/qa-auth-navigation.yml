@@ -503,6 +503,18 @@ jobs:
               incomingFixture=false;
               await page.getByText('QA incoming synchronization',{exact:true}).waitFor({state:'detached',timeout:20000});
               console.log('PASS offline and online event recovery (mock)',width);
+              await page.locator('#shared-body').fill('QA draft during incoming update');
+              incomingFixture=true;
+              await page.getByText('QA incoming synchronization',{exact:true}).waitFor({timeout:20000});
+              assert.equal(await page.locator('#shared-body').inputValue(),'QA draft during incoming update');
+              await page.locator('form[data-form="share"] button').click();
+              await page.getByText('QA draft during incoming update',{exact:true}).waitFor();
+              assert.equal(await page.getByText('QA incoming synchronization',{exact:true}).count(),1);
+              assert.equal(await page.getByText('QA draft during incoming update',{exact:true}).count(),1);
+              incomingFixture=false;
+              await page.getByText('QA incoming synchronization',{exact:true}).waitFor({state:'detached',timeout:20000});
+              await page.getByText('QA draft during incoming update',{exact:true}).waitFor();
+              console.log('PASS concurrent incoming update and local message draft (mock)',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
