@@ -21,6 +21,9 @@ Update this file every five QA runs, at each phase completion, and before handof
 10. Acceptance: pending.
 
 ## Latest verified QA
+Run 29: https://github.com/TmOriginal-AI/between-us/actions/runs/47350047970 - 66 PASS (33 per viewport), shared memory creation, date, reload, deletion confirmation and partner entry visibility. No assertion errors.
+Run 28: https://github.com/TmOriginal-AI/between-us/actions/runs/47348819459 - 64 PASS, couple task proposal, cancellation, deletion, acceptance, completion and reopening.
+Emotional sharing test committed; result not yet verified at this checkpoint.
 Run 26: https://github.com/TmOriginal-AI/between-us/actions/runs/47346725325
 Commit 88e4b0adf32648bb059cf255099912078eba407d. Completed successfully: 62 PASS markers, 31 per viewport (390 and 1280 px), no reported assertion errors. These are grouped mock browser checks, not 62 independent production tests.
 Workflow: .github/workflows/qa-auth-navigation.yml. Playwright Chromium, local HTTP server, mocked auth and REST, service workers blocked.
@@ -31,7 +34,7 @@ Earlier coverage: guest route locks, auth forms/rejected login, mock recovery PK
 Node 20 action deprecation warning previously observed; action upgrade deferred.
 
 ## Phase 4 next work
-Next run: test couple task lifecycle using mock server state and request assertions (proposal, partner acceptance where applicable, completion, reopening/deletion, reload and cancellation). Then test memories, emotional sharing/update/withdrawal, daily question answer/reveal/withdrawal and remaining calendar/settings behavior. Do not mark actual synchronization or backend permissions verified from mock results.
+Next: verify emotional sharing run (commit 75aef1315b9555dbde58a8e3456a16036233a73f), then daily question answer/reveal/withdrawal and remaining calendar/settings behavior. Do not mark actual synchronization or backend permissions verified from mock results.
 Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current workflow and account.html before editing. Restore unpaired mock after paired checks. Verify logs and report exact run URL. No application version bump for workflow-only changes.
 
 ## Implemented fixes and open risks
@@ -46,4 +49,4 @@ Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current work
 - Location catalogue prior audit: 254 countries/territories, 6,191,039 records against selected source, 1,893 without timezone, 3 unassigned country records. Formal location/time QA still pending.
 
 ## Resume instructions
-Read this file and current repository code. Verify latest QA run before making changes. Continue phase 4 from couple tasks, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 30 or earlier if a phase completes.
+Read this file and current repository code. Verify latest QA run before making changes. Continue phase 4 from emotional sharing verification, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 35 or earlier if a phase completes.
