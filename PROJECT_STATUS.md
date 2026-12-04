@@ -88,3 +88,11 @@ Read this file and current repository code. Verify latest QA run before making c
 - Version 0.10.4 aligns shared header geometry in account.html and index.html and updates service worker cache.
 - Run 60: https://github.com/TmOriginal-AI/between-us/actions/runs/47422089347 - 106 PASS, 53 per viewport, clock/date/header consistency across tested screens within 2 CSS pixels. No assertion errors.
 - Eight of twelve phase 6 checklist items have initial automated coverage. Remaining: location autocomplete, canonical selection, catalogue validation, couple zone synchronization. Real account persistence and physical device testing remain open. Next checkpoint by run 65 or phase completion.
+
+
+## Phase 6 completion checkpoint through run 65
+- Run 62 (47424851551): 108 PASS, autocomplete normalization and ranking using fixtures.
+- Run 63 (47427947012): 110 PASS, canonical selection and dependent field invalidation using fixtures.
+- Run 64 (47429177254): 112 PASS, real country catalogue and Israeli regional/locality data loading. Not an exhaustive global record scan.
+- Run 65 (47431409382): 114 PASS, 57 per viewport, shared couple zone independent of personal zone and refreshed mocked server status. No assertion errors.
+- Phase 6: 12/12 planned groups have initial automated coverage. Application version 0.10.4. Real two-account synchronization, actual persistence, physical devices, full location picker interaction and exhaustive global catalogue validation remain open. Earlier deferred checks remain open. Do not label the application production-stable solely on these results.
