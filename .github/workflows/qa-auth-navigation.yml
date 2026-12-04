@@ -226,6 +226,25 @@ jobs:
               console.log('PASS guided conversation steps, history and deletion (mock)',width);
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.getByText('QA private account A',{exact:true}).waitFor();
+              await page.goto('http://localhost:8765/index.html?page=settings');
+              await page.locator('#name').fill('QA personal nickname');
+              await page.locator('button[onclick^="db.name="]').click();
+              await page.goto('http://localhost:8765/index.html?page=settings');
+              assert.equal(await page.locator('#name').inputValue(),'QA personal nickname');
+              await page.locator('#name').fill('');
+              await page.locator('button[onclick^="db.name="]').click();
+              await page.goto('http://localhost:8765/index.html?page=settings');
+              assert.equal(await page.locator('#name').inputValue(),'');
+              console.log('PASS personal nickname settings persistence (mock)',width);
+              await page.goto('http://localhost:8765/account.html?view=space');
+              await page.locator('.space-account-link').waitFor();
+              assert.equal(await page.locator('.space-tabs').count(),0);
+              await page.locator('.space-account-link').click();
+              await page.waitForURL(/account\.html$/);
+              await page.locator('nav.app-nav:visible').waitFor();
+              console.log('PASS unpaired shared space access and account link (mock)',width);
+              await page.goto('http://localhost:8765/index.html?page=actions');
+              await page.getByText('QA private account A',{exact:true}).waitFor();
               const sessionKey='between-us-account-session-v1';
               let refreshCalls=0;
               await page.route('**/auth/v1/token?grant_type=refresh_token',async r=>{
