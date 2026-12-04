@@ -258,7 +258,7 @@ jobs:
               await page.getByText('QA private account A',{exact:true}).waitFor();
               let mockNotes=[];
               let alternatePair=false;
-              let mockClockMode='auto',mockClockZone='UTC';
+              let mockClockMode='auto',mockClockZone='UTC',mockCoupleZone='Asia/Jerusalem';
               let incomingFixture=false;
               let mockTasks=[];
               let mockEntries=[];
@@ -272,7 +272,7 @@ jobs:
                 const name=route.request().url().split('between_us_').pop();
                 const now=new Date().toISOString();
                 const fixtures={
-                  pair_status_v2:{paired:true,pair_id:'qa-pair',my_name:'QA A',partner_name:'QA B',personal_mode:mockClockMode,personal_zone:mockClockZone},
+                  pair_status_v2:{paired:true,pair_id:'qa-pair',my_name:'QA A',partner_name:'QA B',personal_mode:mockClockMode,personal_zone:mockClockZone,couple_zone:mockCoupleZone},
                   shared_list:[{id:'qa-note',mine:false,body:'QA partner message',created_at:now}],
                   daily_status_v2:{day:'2026-12-04',question:0,mine:mockDaily,revealed:mockDaily!==null&&partnerDailyReady,partner:mockDaily!==null&&partnerDailyReady?'QA partner daily answer':null},
                   emotional_status_v3:{day:'2026-12-04',mine:mockEmotion,mine_stored:!!mockEmotion,partner:partnerEmotionVisible?{mood:1,needs:[2],relationship:[0],updated_at:now}:null},
@@ -695,6 +695,28 @@ jobs:
               assert.equal(catalogue.validKeys,true);
               assert.equal(catalogue.validZones,true);
               console.log('PASS real catalogue loading country region locality and zones',width);
+              mockClockMode='manual';mockClockZone='America/New_York';
+              await page.goto('http://localhost:8765/account.html');
+              await page.locator('form[data-form="pairClock"]').waitFor();
+              await page.waitForFunction(()=>ensureLocDraft().selected['couple-zone']?.key==='Asia/Jerusalem'&&personalZone()==='America/New_York');
+              const firstZone=await page.evaluate(()=>({personal:personalZone(),shared:ensureLocDraft().selected['couple-zone'].key,day:zonedDay(new Date('2026-12-04T22:30:00Z'),pair.couple_zone)}));
+              mockClockZone='Asia/Kathmandu';
+              await page.reload();
+              await page.waitForFunction(()=>ensureLocDraft().selected['couple-zone']?.key==='Asia/Jerusalem'&&personalZone()==='Asia/Kathmandu');
+              const secondZone=await page.evaluate(()=>({personal:personalZone(),shared:ensureLocDraft().selected['couple-zone'].key,day:zonedDay(new Date('2026-12-04T22:30:00Z'),pair.couple_zone)}));
+              assert.equal(firstZone.personal,'America/New_York');
+              assert.equal(secondZone.personal,'Asia/Kathmandu');
+              assert.equal(firstZone.shared,secondZone.shared);
+              assert.equal(firstZone.day,'2026-12-05');
+              assert.equal(secondZone.day,firstZone.day);
+              mockCoupleZone='America/New_York';
+              await page.reload();
+              await page.waitForFunction(()=>ensureLocDraft().selected['couple-zone']?.key==='America/New_York');
+              assert.equal(await page.evaluate(()=>zonedDay(new Date('2026-12-04T22:30:00Z'),pair.couple_zone)),'2026-12-04');
+              mockClockMode='auto';mockClockZone='UTC';mockCoupleZone='Asia/Jerusalem';
+              await page.goto('http://localhost:8765/account.html?view=space');
+              await page.locator('#emotional-space').waitFor();
+              console.log('PASS shared couple zone independent of personal zone and refreshed status',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
