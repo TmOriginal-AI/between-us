@@ -260,6 +260,7 @@ jobs:
               let incomingFixture=false;
               let mockTasks=[];
               let mockEntries=[];
+              let incomingMemory=false;
               let mockEmotion=null;
               let mockDaily=null;
               let partnerTaskStatus='pending';
@@ -309,7 +310,7 @@ jobs:
                   assert.equal(body.entry_id,'qa-own-memory');
                   mockEntries=[];
                 }
-                if(name==='entries_list')fixtures.entries_list.push(...mockEntries);
+                if(name==='entries_list'){fixtures.entries_list.push(...mockEntries);if(incomingMemory)fixtures.entries_list.push({id:'qa-incoming-memory',kind:'memory',mine:false,title:'QA incoming memory',body:'QA incoming memory description',entry_date:'2026-12-03',created_at:now});}
                 if(name==='emotional_share_v3'){
                   assert.equal(body.expected_pair,'qa-pair');
                   assert.equal(body.expected_day,'2026-12-04');
@@ -416,6 +417,16 @@ jobs:
               await ownMemory.waitFor({state:'detached'});
               await partnerMemory.waitFor();
               console.log('PASS shared memory creation, date, persistence and deletion confirmation (mock)',width);
+              incomingMemory=true;
+              const incomingMemoryCard=page.locator('.calendar-entry').filter({hasText:'QA incoming memory description'});
+              await incomingMemoryCard.waitFor({timeout:20000});
+              assert.equal(await incomingMemoryCard.count(),1);
+              assert.equal(await incomingMemoryCard.locator('[data-action="entryDelete"]').count(),0);
+              await partnerMemory.waitFor();
+              incomingMemory=false;
+              await incomingMemoryCard.waitFor({state:'detached',timeout:20000});
+              await partnerMemory.waitFor();
+              console.log('PASS automatic shared memory synchronization (mock)',width);
               await page.locator('[data-action="spaceTab"][data-tab="emotion"]').click();
               assert.equal(await page.locator('#emotion-save').isDisabled(),true);
               await page.locator('[data-action="emotionMood"][data-index="3"]').click();
