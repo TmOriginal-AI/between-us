@@ -246,6 +246,8 @@ jobs:
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.getByText('QA private account A',{exact:true}).waitFor();
               let mockNotes=[];
+              let mockTasks=[];
+              let partnerTaskStatus='pending';
               await page.route('**/rest/v1/rpc/between_us_*',async route=>{
                 const name=route.request().url().split('between_us_').pop();
                 const now=new Date().toISOString();
@@ -254,7 +256,7 @@ jobs:
                   shared_list:[{id:'qa-note',mine:false,body:'QA partner message',created_at:now}],
                   daily_status_v2:{day:'2026-12-04',question:0,mine:null,revealed:false},
                   emotional_status_v3:{mine:null,partner:null},
-                  tasks_list:[{id:'qa-task',mine:false,title:'QA partner task',template_id:null,status:'pending'}],
+                  tasks_list:[{id:'qa-task',mine:false,title:'QA partner task',template_id:null,status:partnerTaskStatus},...mockTasks],
                   entries_list:[{id:'qa-memory',kind:'memory',mine:false,title:'QA shared memory',body:'QA memory body',entry_date:'2026-12-01',created_at:now}]
                 };
                 const body=route.request().postDataJSON();
@@ -266,6 +268,19 @@ jobs:
                   assert.equal(body.expected_pair,'qa-pair');
                   assert.equal(body.note_id,'qa-own-note');
                   mockNotes=[];
+                }
+                if(name==='tasks_propose'){
+                  assert.equal(body.expected_pair,'qa-pair');
+                  mockTasks.push({id:'qa-own-task',mine:true,title:body.custom_title,template_id:body.chosen_template,status:'pending',due_on:body.target_date});
+                }
+                if(name==='tasks_transition'){
+                  assert.equal(body.expected_pair,'qa-pair');
+                  const item=body.task_id==='qa-task'?{status:partnerTaskStatus}:mockTasks.find(t=>t.id===body.task_id);
+                  assert.equal(body.expected_status,item.status);
+                  const next={accept:'active',complete:'completed',reopen:'active',cancel:'cancelled'}[body.action];
+                  if(body.task_id==='qa-task')partnerTaskStatus=next;
+                  else if(body.action==='delete')mockTasks=mockTasks.filter(t=>t.id!==body.task_id);
+                  else item.status=next;
                 }
                 if(name==='shared_list')fixtures.shared_list.push(...mockNotes);
                 await route.fulfill({json:fixtures[name]??null});
@@ -296,6 +311,28 @@ jobs:
               await ownNote.waitFor({state:'detached'});
               await page.getByText('QA partner message',{exact:true}).waitFor();
               console.log('PASS shared message creation, persistence and deletion (mock)',width);
+              await page.locator('[data-action="spaceTab"][data-tab="tasks"]').click();
+              await page.locator('#task-title').fill('QA own task');
+              await page.locator('form[data-form="taskPropose"] button').click();
+              const ownTask=page.locator('.couple-task').filter({hasText:'QA own task'});
+              await ownTask.locator('[data-transition="cancel"]').waitFor();
+              assert.equal(await ownTask.locator('[data-transition="accept"]').count(),0);
+              page.once('dialog',d=>d.accept());
+              await ownTask.locator('[data-transition="cancel"]').click();
+              await ownTask.locator('[data-transition="delete"]').waitFor();
+              page.once('dialog',d=>d.accept());
+              await ownTask.locator('[data-transition="delete"]').click();
+              await ownTask.waitFor({state:'detached'});
+              const partnerTask=page.locator('.couple-task').filter({hasText:'QA partner task'});
+              await partnerTask.locator('[data-transition="accept"]').click();
+              await partnerTask.locator('[data-transition="complete"]').click();
+              await partnerTask.locator('[data-transition="reopen"]').waitFor();
+              await page.reload();
+              await partnerTask.locator('[data-transition="reopen"]').waitFor();
+              page.once('dialog',d=>d.accept());
+              await partnerTask.locator('[data-transition="reopen"]').click();
+              await partnerTask.locator('[data-transition="complete"]').waitFor();
+              console.log('PASS couple task proposal, cancellation, deletion, acceptance, completion and reopening (mock)',width);
               await page.unroute('**/rest/v1/rpc/between_us_*');
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.getByText('QA private account A',{exact:true}).waitFor();
