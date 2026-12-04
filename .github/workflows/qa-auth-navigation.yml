@@ -532,6 +532,17 @@ jobs:
               await page.getByText('QA partner message',{exact:true}).waitFor();
               assert.equal(await page.getByText('QA other space message',{exact:true}).count(),0);
               console.log('PASS separate synthetic pair view after reload (mock)',width);
+              await page.locator('#shared-body').fill('QA draft before live pair change');
+              alternatePair=true;
+              await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+              await page.getByText('QA other space message',{exact:true}).waitFor({timeout:40000});
+              assert.equal(await page.getByText('QA partner message',{exact:true}).count(),0);
+              assert.equal(await page.locator('#shared-body').inputValue(),'');
+              alternatePair=false;
+              await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+              await page.getByText('QA partner message',{exact:true}).waitFor({timeout:40000});
+              assert.equal(await page.getByText('QA other space message',{exact:true}).count(),0);
+              console.log('PASS live synthetic pair change without reload (mock)',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
