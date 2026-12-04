@@ -388,6 +388,14 @@ jobs:
               await partnerTask.locator('[data-transition="reopen"]').click();
               await partnerTask.locator('[data-transition="complete"]').waitFor();
               console.log('PASS couple task proposal, cancellation, deletion, acceptance, completion and reopening (mock)',width);
+              partnerTaskStatus='completed';
+              await partnerTask.locator('[data-transition="reopen"]').waitFor({timeout:20000});
+              assert.equal(await partnerTask.count(),1);
+              assert.equal(await partnerTask.locator('[data-transition="complete"]').count(),0);
+              partnerTaskStatus='active';
+              await partnerTask.locator('[data-transition="complete"]').waitFor({timeout:20000});
+              assert.equal(await partnerTask.locator('[data-transition="reopen"]').count(),0);
+              console.log('PASS automatic partner task status synchronization (mock)',width);
               await page.locator('[data-action="spaceTab"][data-tab="memories"]').click();
               const partnerMemory=page.locator('.calendar-entry').filter({hasText:'QA shared memory'});
               await partnerMemory.waitFor();
