@@ -257,6 +257,7 @@ jobs:
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.getByText('QA private account A',{exact:true}).waitFor();
               let mockNotes=[];
+              let alternatePair=false;
               let incomingFixture=false;
               let mockTasks=[];
               let mockEntries=[];
@@ -334,6 +335,10 @@ jobs:
                   mockDaily=null;
                 }
                 if(name==='shared_list'){fixtures.shared_list.push(...mockNotes);if(incomingFixture)fixtures.shared_list.push({id:'qa-incoming-poll',mine:false,body:'QA incoming synchronization',created_at:now});}
+                if(alternatePair){
+                  const alternate={pair_status_v2:{paired:true,pair_id:'qa-pair-other',my_name:'QA A',partner_name:'QA C'},shared_list:[{id:'qa-other-note',mine:false,body:'QA other space message',created_at:now}],daily_status_v2:{day:'2026-12-04',question:0,mine:null,revealed:false,partner:null},emotional_status_v3:{day:'2026-12-04',mine:null,mine_stored:false,partner:null},tasks_list:[],entries_list:[]};
+                  await route.fulfill({json:alternate[name]??null});return;
+                }
                 await route.fulfill({json:fixtures[name]??null});
               });
               await page.goto('http://localhost:8765/account.html?view=space');
@@ -515,6 +520,18 @@ jobs:
               await page.getByText('QA incoming synchronization',{exact:true}).waitFor({state:'detached',timeout:20000});
               await page.getByText('QA draft during incoming update',{exact:true}).waitFor();
               console.log('PASS concurrent incoming update and local message draft (mock)',width);
+              await page.locator('#shared-body').fill('QA previous space draft');
+              alternatePair=true;
+              await page.reload();
+              await page.getByText('QA other space message',{exact:true}).waitFor();
+              assert.equal(await page.getByText('QA partner message',{exact:true}).count(),0);
+              assert.equal(await page.getByText('QA draft during incoming update',{exact:true}).count(),0);
+              assert.equal(await page.locator('#shared-body').inputValue(),'');
+              alternatePair=false;
+              await page.reload();
+              await page.getByText('QA partner message',{exact:true}).waitFor();
+              assert.equal(await page.getByText('QA other space message',{exact:true}).count(),0);
+              console.log('PASS separate synthetic pair view after reload (mock)',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
