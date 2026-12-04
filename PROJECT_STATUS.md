@@ -45,8 +45,13 @@ Run 40: https://github.com/TmOriginal-AI/between-us/actions/runs/47378431408 - 8
 Run 41: https://github.com/TmOriginal-AI/between-us/actions/runs/47380036080 - 84 PASS, automatic partner task status refresh.
 Run 42: https://github.com/TmOriginal-AI/between-us/actions/runs/47382125122 - 86 PASS (43 per viewport), automatic shared memory refresh. No assertion errors.
 
+Run 43: https://github.com/TmOriginal-AI/between-us/actions/runs/47383388359 - 88 PASS, emotional refresh.
+Run 45: https://github.com/TmOriginal-AI/between-us/actions/runs/47384998843 - 90 PASS, daily answer refresh.
+Run 46: https://github.com/TmOriginal-AI/between-us/actions/runs/47386361033 - 92 PASS, simulated connectivity events.
+Run 47: https://github.com/TmOriginal-AI/between-us/actions/runs/47394023859 - 94 PASS, overlapping incoming update and local draft.
+
 ## Phase 5 progress
-Three of nine synchronization groups passed synthetic browser checks: messages, tasks, memories. Emotional sharing refresh test committed as ba73202d7b27a82227ca0b3832b84d05499fa940; result pending verification. Remaining groups: emotional sharing, daily answers, network interruption/recovery, concurrent operations, cross-pair isolation, pair changes. Actual backend synchronization and isolation remain unverified.
+Seven of nine planned groups have initial mock browser coverage. Separate synthetic pair view after reload test committed as 4358cf466765f7a4f1389af404c968e3567f8f33; result pending. Pair changes without reload remain open. Actual backend authorization, concurrent writes, account synchronization and real connectivity failure remain unverified.
 
 ## Phase 4 remaining work
 Settings and read-only calendar display checks passed. Calendar event creation/deletion remains open; do not retry blocked operation unchanged or bypass restrictions. Do not mark actual synchronization or backend permissions verified from mock results.
@@ -64,4 +69,4 @@ Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current work
 - Location catalogue prior audit: 254 countries/territories, 6,191,039 records against selected source, 1,893 without timezone, 3 unassigned country records. Formal location/time QA still pending.
 
 ## Resume instructions
-Read this file and current repository code. Verify latest QA run before making changes. Continue phase 5 with synchronization review and synthetic tests; phase 4 calendar writes remain open, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 48 or earlier if a phase completes.
+Read this file and current repository code. Verify latest QA run before making changes. Continue phase 5 with synchronization review and synthetic tests; phase 4 calendar writes remain open, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 53 or earlier if a phase completes.
