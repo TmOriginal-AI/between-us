@@ -120,6 +120,17 @@ jobs:
               await page.locator('form[data-form="login"]').waitFor();
               assert.equal(await page.locator('nav.app-nav:visible').count(),0);
               console.log('PASS rejected refresh relocks app (mock)',width);
+              await login();
+              await page.route('**/auth/v1/user',async r=>{
+                await new Promise(resolve=>setTimeout(resolve,14000));
+                await r.abort().catch(()=>{});
+              });
+              const started=Date.now();
+              await page.goto('http://localhost:8765/index.html?page=journal');
+              await page.waitForURL(/account\.html/,{timeout:18000});
+              assert.equal(await page.locator('nav.app-nav:visible').count(),0);
+              assert.ok(Date.now()-started<18000);
+              console.log('PASS unresponsive authentication server locks app (mock)',width);
               assert.deepEqual(errors,[]);
               await ctx.close();
             }
