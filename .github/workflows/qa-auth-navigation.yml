@@ -592,6 +592,37 @@ jobs:
               await page.locator('#emotional-space').waitFor();
               assert.equal(await page.evaluate(()=>personalZone()),await page.evaluate(()=>deviceZone()));
               console.log('PASS local clock preferences across navigation and reload',width);
+              const readClock=async()=>{
+                await page.locator('#home-clock-time').waitFor();
+                await page.locator('#home-clock-date').waitFor();
+                return page.evaluate(()=>{
+                  const time=document.getElementById('home-clock-time'),date=document.getElementById('home-clock-date'),clock=time.closest('.home-clock'),header=document.querySelector('header');
+                  const b=clock.getBoundingClientRect(),h=header.getBoundingClientRect(),style=getComputedStyle(clock),svg=getComputedStyle(clock.querySelector('svg'));
+                  const fixed=homeClockValues(new Date('2026-12-04T22:30:00Z'),'Asia/Jerusalem','en-GB');
+                  return {x:b.x,y:b.y,width:b.width,afterHeader:b.top>=h.bottom,display:style.display,icon:[svg.width,svg.height,svg.strokeWidth],fixed,unique:document.querySelectorAll('#home-clock-time').length===1&&document.querySelectorAll('#home-clock-date').length===1,live:time.textContent===homeClockValues().time&&date.textContent===homeClockValues().date};
+                });
+              };
+              const accountClock=await readClock();
+              assert.equal(accountClock.unique,true);
+              assert.equal(accountClock.live,true);
+              assert.equal(accountClock.afterHeader,true);
+              for(const target of ['index.html','index.html?page=talk','index.html?page=actions','index.html?page=journal','index.html?page=settings','index.html?page=history']){
+                await page.goto('http://localhost:8765/'+target);
+                await page.locator('nav.app-nav').waitFor();
+                const current=await readClock();
+                assert.equal(current.unique,true);
+                assert.equal(current.live,true);
+                assert.equal(current.afterHeader,true);
+                assert.deepEqual(current.fixed,accountClock.fixed);
+                assert.deepEqual(current.icon,accountClock.icon);
+                assert.equal(current.display,accountClock.display);
+                assert.ok(Math.abs(current.x-accountClock.x)<=2);
+                assert.ok(Math.abs(current.y-accountClock.y)<=2);
+                assert.ok(Math.abs(current.width-accountClock.width)<=2);
+              }
+              await page.goto('http://localhost:8765/account.html?view=space');
+              await page.locator('#emotional-space').waitFor();
+              console.log('PASS clock date and header layout consistency across screens',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
