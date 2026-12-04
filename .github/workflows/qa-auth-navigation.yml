@@ -491,6 +491,18 @@ jobs:
               await page.getByText('QA partner daily answer',{exact:true}).waitFor({state:'detached',timeout:20000});
               await page.getByText('QA daily synchronization answer',{exact:true}).waitFor();
               console.log('PASS automatic daily answer reveal and concealment (mock)',width);
+              await page.locator('[data-action="spaceTab"][data-tab="messages"]').click();
+              await page.getByText('QA partner message',{exact:true}).waitFor();
+              await page.evaluate(()=>window.dispatchEvent(new Event('offline')));
+              await page.getByText('QA partner message',{exact:true}).waitFor({state:'detached',timeout:5000});
+              incomingFixture=true;
+              await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+              await page.getByText('QA incoming synchronization',{exact:true}).waitFor({timeout:20000});
+              assert.equal(await page.getByText('QA partner message',{exact:true}).count(),1);
+              assert.equal(await page.getByText('QA incoming synchronization',{exact:true}).count(),1);
+              incomingFixture=false;
+              await page.getByText('QA incoming synchronization',{exact:true}).waitFor({state:'detached',timeout:20000});
+              console.log('PASS offline and online event recovery (mock)',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
