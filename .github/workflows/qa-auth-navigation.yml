@@ -717,6 +717,25 @@ jobs:
               await page.goto('http://localhost:8765/account.html?view=space');
               await page.locator('#emotional-space').waitFor();
               console.log('PASS shared couple zone independent of personal zone and refreshed status',width);
+              const accountTranslations=await page.evaluate(()=>{
+                const langs=['he','en','es','fr','ar','pt','ru','de'];
+                const keys=Object.keys(D.en);
+                return {languages:Object.keys(D).sort(),missing:langs.flatMap(l=>keys.filter(k=>typeof D[l]?.[k]!=='string'||!D[l][k].trim()).map(k=>l+':'+k))};
+              });
+              assert.deepEqual(accountTranslations.languages,['ar','de','en','es','fr','he','pt','ru']);
+              assert.deepEqual(accountTranslations.missing,[]);
+              await page.goto('http://localhost:8765/index.html');
+              await page.locator('nav.app-nav').waitFor();
+              const appTranslations=await page.evaluate(()=>{
+                const langs=['en','es','fr','ar','pt','ru','de'];
+                const keys=Object.keys(dictionaries.en);
+                return {languages:Object.keys(dictionaries).sort(),missing:langs.flatMap(l=>keys.filter(k=>typeof dictionaries[l]?.[k]!=='string'||!dictionaries[l][k].trim()).map(k=>l+':'+k))};
+              });
+              assert.deepEqual(appTranslations.languages,['ar','de','en','es','fr','he','pt','ru']);
+              assert.deepEqual(appTranslations.missing,[]);
+              await page.goto('http://localhost:8765/account.html?view=space');
+              await page.locator('#emotional-space').waitFor();
+              console.log('PASS eight language translation dictionary completeness',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
