@@ -36,15 +36,15 @@ jobs:
               await page.locator('form[data-form="login"]').waitFor();
               await page.locator('[data-action="signup"]').click();
               await page.locator('form[data-form="signup"]').waitFor();
-              await page.locator('[data-action="backLogin"]').click();
+              await page.locator('[data-action="login"]').click();
               await page.locator('[data-action="forgot"]').click();
               await page.locator('form[data-form="forgot"]').waitFor();
-              await page.locator('[data-action="backLogin"]').click();
+              await page.locator('[data-action="login"]').click();
               await page.route('**/auth/v1/token?grant_type=password',r=>r.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials'})}));
               await page.locator('#email').fill('qa@example.invalid');
               await page.locator('#password').fill('InvalidTest123!');
               await page.locator('form[data-form="login"] button').last().click();
-              await page.waitForTimeout(500);
+              await page.locator('form[data-form="login"] button:not([disabled])').waitFor();
               assert.equal(await page.locator('form[data-form="login"]').isVisible(),true);
               assert.equal(await page.locator('nav.app-nav:visible').count(),0);
               console.log('PASS auth forms and rejected login',width);
