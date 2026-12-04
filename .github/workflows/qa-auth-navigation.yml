@@ -623,6 +623,26 @@ jobs:
               await page.goto('http://localhost:8765/account.html?view=space');
               await page.locator('#emotional-space').waitFor();
               console.log('PASS clock date and header layout consistency across screens',width);
+              const locationSearch=await page.evaluate(()=>{
+                const rows=[
+                  {key:'1',name:'New York',search:['NYC'],priority:10},
+                  {key:'2',name:'New York Mills',search:[],priority:100},
+                  {key:'3',name:'West New York',search:[],priority:1000},
+                  {key:'4',name:'São Paulo',search:['Sao Paulo'],priority:1},
+                  {key:'5',name:'Jerusalem',search:['ירושלים'],priority:1}
+                ];
+                const keys=(q,limit=50)=>locMatches(rows,q,'city',limit).map(r=>r.key);
+                return {exact:keys('New York'),underscore:keys('new_york'),hyphen:keys('new-york'),alias:keys('NYC'),accent:keys('sao paulo'),hebrew:keys('ירושלים'),unknown:keys('no such locality'),limited:keys('new york',2)};
+              });
+              assert.deepEqual(locationSearch.exact,['1','2','3']);
+              assert.deepEqual(locationSearch.underscore,locationSearch.exact);
+              assert.deepEqual(locationSearch.hyphen,locationSearch.exact);
+              assert.deepEqual(locationSearch.alias,['1']);
+              assert.deepEqual(locationSearch.accent,['4']);
+              assert.deepEqual(locationSearch.hebrew,['5']);
+              assert.deepEqual(locationSearch.unknown,[]);
+              assert.deepEqual(locationSearch.limited,['1','2']);
+              console.log('PASS location autocomplete normalization ranking and aliases',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
