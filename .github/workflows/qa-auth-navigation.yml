@@ -87,7 +87,9 @@ jobs:
               const navButton=route=>page.locator(`nav.app-nav button[onclick="go('${route}')"]`);
               for(const route of ['talk','actions','journal','home']){
                 await navButton(route).click();
+                await page.waitForURL(url=>(url.searchParams.get('page')||'home')===route,{timeout:5000});
                 assert.equal(new URL(page.url()).searchParams.get('page')||'home',route);
+                await page.waitForFunction(route=>Array.from(document.querySelectorAll('nav.app-nav button[aria-current="page"]')).some(b=>b.getAttribute('onclick')==="go('"+route+"')"),route,{timeout:5000});
                 assert.equal(await navButton(route).getAttribute('aria-current'),'page');
               }
               await page.goBack();
