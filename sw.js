@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='between-us-shell-0.10.0',PREFIX='between-us-shell-';
+const CACHE='between-us-shell-0.10.1',PREFIX='between-us-shell-';
 const scope=new URL(self.registration.scope);
 const shell=new URL('index.html',scope).href;
 const assets=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(p=>new URL(p,scope).href);
