@@ -257,6 +257,7 @@ jobs:
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.getByText('QA private account A',{exact:true}).waitFor();
               let mockNotes=[];
+              let incomingFixture=false;
               let mockTasks=[];
               let mockEntries=[];
               let mockEmotion=null;
@@ -329,7 +330,7 @@ jobs:
                   assert.equal(body.expected_day,'2026-12-04');
                   mockDaily=null;
                 }
-                if(name==='shared_list')fixtures.shared_list.push(...mockNotes);
+                if(name==='shared_list'){fixtures.shared_list.push(...mockNotes);if(incomingFixture)fixtures.shared_list.push({id:'qa-incoming-poll',mine:false,body:'QA incoming synchronization',created_at:now});}
                 await route.fulfill({json:fixtures[name]??null});
               });
               await page.goto('http://localhost:8765/account.html?view=space');
@@ -358,6 +359,13 @@ jobs:
               await ownNote.waitFor({state:'detached'});
               await page.getByText('QA partner message',{exact:true}).waitFor();
               console.log('PASS shared message creation, persistence and deletion (mock)',width);
+              incomingFixture=true;
+              await page.getByText('QA incoming synchronization',{exact:true}).waitFor({timeout:20000});
+              assert.equal(await page.getByText('QA incoming synchronization',{exact:true}).count(),1);
+              incomingFixture=false;
+              await page.getByText('QA incoming synchronization',{exact:true}).waitFor({state:'detached',timeout:20000});
+              await page.getByText('QA partner message',{exact:true}).waitFor();
+              console.log('PASS automatic incoming shared message refresh (mock)',width);
               await page.locator('[data-action="spaceTab"][data-tab="tasks"]').click();
               await page.locator('#task-title').fill('QA own task');
               await page.locator('form[data-form="taskPropose"] button').click();
