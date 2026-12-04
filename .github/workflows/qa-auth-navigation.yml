@@ -82,6 +82,23 @@ jobs:
                 await page.locator('form[data-form="login"]').waitFor();
               }
               await login();
+              await page.goto('http://localhost:8765/index.html');
+              await page.locator('nav.app-nav:visible').waitFor();
+              const navButton=route=>page.locator(`nav.app-nav button[onclick="go('${route}')"]`);
+              for(const route of ['talk','actions','journal','home']){
+                await navButton(route).click();
+                assert.equal(new URL(page.url()).searchParams.get('page')||'home',route);
+                assert.equal(await navButton(route).getAttribute('aria-current'),'page');
+              }
+              await page.goBack();
+              await page.waitForURL(/page=journal/);
+              assert.equal(await navButton('journal').getAttribute('aria-current'),'page');
+              await page.goForward();
+              assert.equal(await navButton('home').getAttribute('aria-current'),'page');
+              await page.reload();
+              await navButton('home').waitFor();
+              assert.equal(await navButton('home').getAttribute('aria-current'),'page');
+              console.log('PASS navigation buttons, history and reload (mock)',width);
               for(const route of ['home','talk','actions','journal','settings','history']){
                 await page.goto('http://localhost:8765/index.html?page='+route);
                 await page.locator('main:visible').waitFor();
