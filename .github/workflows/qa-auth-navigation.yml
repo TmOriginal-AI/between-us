@@ -48,6 +48,57 @@ jobs:
               assert.equal(await page.locator('form[data-form="login"]').isVisible(),true);
               assert.equal(await page.locator('nav.app-nav:visible').count(),0);
               console.log('PASS auth forms and rejected login',width);
+              await page.unroute('**/auth/v1/token?grant_type=password');
+              let uid='qa-user-a';
+              await page.route('**/auth/v1/**',async r=>{
+                const p=new URL(r.request().url()).pathname;
+                const body=p.endsWith('/user')?{id:uid,email:'qa@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false,user_metadata:{}}:p.endsWith('/token')?{access_token:'qa-mock-token',refresh_token:'qa-mock-refresh',expires_in:3600}:{};
+                await r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
+              });
+              await page.route('**/rest/v1/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({paired:false})}));
+              async function login(){
+                await page.locator('#email').fill('qa@example.invalid');
+                await page.locator('#password').fill('ValidTest123!');
+                await page.locator('form[data-form="login"] button').last().click();
+                await page.locator('nav.app-nav:visible').waitFor();
+              }
+              async function logout(){
+                await page.goto('http://localhost:8765/account.html');
+                await page.locator('[data-action="logout"]').click();
+                await page.locator('form[data-form="login"]').waitFor();
+              }
+              await login();
+              for(const route of ['home','talk','actions','journal','settings','history']){
+                await page.goto('http://localhost:8765/index.html?page='+route);
+                await page.locator('main:visible').waitFor();
+                await page.locator('nav.app-nav:visible').waitFor();
+                console.log('PASS authenticated route (mock)',width,route);
+              }
+              await page.goto('http://localhost:8765/index.html?page=actions');
+              await page.locator('#action').fill('QA private account A');
+              await page.locator('form:has(#action) button').click();
+              await page.getByText('QA private account A',{exact:true}).waitFor();
+              await page.reload();
+              await page.getByText('QA private account A',{exact:true}).waitFor();
+              await logout();
+              await page.goto('http://localhost:8765/index.html?page=journal');
+              await page.waitForURL(/account\.html/);
+              assert.equal(await page.locator('nav.app-nav:visible').count(),0);
+              uid='qa-user-b';
+              await login();
+              await page.goto('http://localhost:8765/index.html?page=actions');
+              await page.locator('#action').waitFor();
+              assert.equal(await page.getByText('QA private account A',{exact:true}).count(),0);
+              await page.locator('#action').fill('QA private account B');
+              await page.locator('form:has(#action) button').click();
+              await page.getByText('QA private account B',{exact:true}).waitFor();
+              await logout();
+              uid='qa-user-a';
+              await login();
+              await page.goto('http://localhost:8765/index.html?page=actions');
+              await page.getByText('QA private account A',{exact:true}).waitFor();
+              assert.equal(await page.getByText('QA private account B',{exact:true}).count(),0);
+              console.log('PASS account isolation, persistence and logout (mock)',width);
               assert.deepEqual(errors,[]);
               await ctx.close();
             }
