@@ -12,8 +12,8 @@ Update this file every five QA runs, at each phase completion, and before handof
 1. Accounts/authentication: 7/13 checklist items (54%); actual signup, verification, login/recovery/password/logout checks remain to be completed as applicable.
 2. Security/privacy: 5/7 checklist items (71%, not a security score). Practical authorization tests and leaked-password protection remain open; paid tier not approved.
 3. Navigation: completed defined mock checklist; actual device/account acceptance still pending.
-4. Functionality: in progress, see below.
-5. Couple synchronization and actual cross-pair isolation: pending.
+4. Functionality: mock coverage substantially completed; calendar event creation and deletion remain open.
+5. Couple synchronization and actual cross-pair isolation: in progress; actual backend isolation remains unverified.
 6. Location/time: pending formal QA.
 7. UI/languages: pending.
 8. Performance/stability: pending.
@@ -37,8 +37,12 @@ Run 26: 62 PASS, shared message creation, reload persistence, deletion and prese
 Earlier coverage: guest route locks, auth forms/rejected login, mock recovery PKCE, refresh and timeout, account-scoped local data isolation, navigation/history, actions and journal lifecycle, personal check-in creation/update/history, guided conversation steps/history/deletion.
 Node 20 action deprecation warning previously observed; action upgrade deferred.
 
-## Phase 4 next work
-Next: remaining settings behavior and independent read-only calendar display checks. Calendar event creation/deletion remains open; do not retry blocked operation unchanged or bypass restrictions. Do not mark actual synchronization or backend permissions verified from mock results.
+Run 36: https://github.com/TmOriginal-AI/between-us/actions/runs/47368088014 - 76 PASS, settings validation.
+Run 37: https://github.com/TmOriginal-AI/between-us/actions/runs/47368915062 - 78 PASS, synthetic local reset and account isolation.
+Run 38: https://github.com/TmOriginal-AI/between-us/actions/runs/47373773754 - 80 PASS, read-only calendar recurrence and task display, 40 per viewport.
+
+## Phase 4 remaining work
+Settings and read-only calendar display checks passed. Calendar event creation/deletion remains open; do not retry blocked operation unchanged or bypass restrictions. Do not mark actual synchronization or backend permissions verified from mock results.
 Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current workflow and account.html before editing. Restore unpaired mock after paired checks. Verify logs and report exact run URL. No application version bump for workflow-only changes.
 
 ## Implemented fixes and open risks
@@ -53,4 +57,4 @@ Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current work
 - Location catalogue prior audit: 254 countries/territories, 6,191,039 records against selected source, 1,893 without timezone, 3 unassigned country records. Formal location/time QA still pending.
 
 ## Resume instructions
-Read this file and current repository code. Verify latest QA run before making changes. Continue phase 4 from remaining calendar/settings checks, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 40 or earlier if a phase completes.
+Read this file and current repository code. Verify latest QA run before making changes. Continue phase 5 with synchronization review and synthetic tests; phase 4 calendar writes remain open, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 43 or earlier if a phase completes.
