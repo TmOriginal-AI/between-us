@@ -262,6 +262,7 @@ jobs:
               let mockEntries=[];
               let incomingMemory=false;
               let mockEmotion=null;
+              let partnerEmotionVisible=true;
               let mockDaily=null;
               let partnerTaskStatus='pending';
               await page.route('**/rest/v1/rpc/between_us_*',async route=>{
@@ -271,7 +272,7 @@ jobs:
                   pair_status_v2:{paired:true,pair_id:'qa-pair',my_name:'QA A',partner_name:'QA B'},
                   shared_list:[{id:'qa-note',mine:false,body:'QA partner message',created_at:now}],
                   daily_status_v2:{day:'2026-12-04',question:0,mine:mockDaily,revealed:mockDaily!==null,partner:mockDaily!==null?'QA partner daily answer':null},
-                  emotional_status_v3:{day:'2026-12-04',mine:mockEmotion,mine_stored:!!mockEmotion,partner:{mood:1,needs:[2],relationship:[0],updated_at:now}},
+                  emotional_status_v3:{day:'2026-12-04',mine:mockEmotion,mine_stored:!!mockEmotion,partner:partnerEmotionVisible?{mood:1,needs:[2],relationship:[0],updated_at:now}:null},
                   tasks_list:[{id:'qa-task',mine:false,title:'QA partner task',template_id:null,status:partnerTaskStatus,due_on:'2026-12-04'},...mockTasks],
                   entries_list:[{id:'qa-memory',kind:'memory',mine:false,title:'QA shared memory',body:'QA memory body',entry_date:'2026-12-01',created_at:now},{id:'qa-calendar-display',kind:'event',mine:false,title:'QA recurring calendar display',body:'QA calendar description',entry_date:'2026-12-04',event_type:0,repeat_rule:'weekly',created_at:now}]
                 };
@@ -453,6 +454,13 @@ jobs:
               await page.locator('#emotion-partner .emotion-summary').waitFor();
               assert.equal(mockEmotion,null);
               console.log('PASS emotional sharing, update, reload and withdrawal (mock)',width);
+              partnerEmotionVisible=false;
+              await page.locator('#emotion-partner .emotion-summary').waitFor({state:'detached',timeout:20000});
+              partnerEmotionVisible=true;
+              await page.locator('#emotion-partner .emotion-summary').waitFor({timeout:20000});
+              assert.equal(await page.locator('#emotion-partner .emotion-summary').count(),1);
+              assert.equal(await page.locator('[data-action="emotionWithdraw"]').count(),0);
+              console.log('PASS automatic partner emotional sharing refresh (mock)',width);
               await page.locator('#daily-body').waitFor();
               assert.equal(await page.getByText('QA partner daily answer',{exact:true}).count(),0);
               await page.locator('#daily-body').fill('QA own daily answer');
