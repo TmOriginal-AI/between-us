@@ -543,6 +543,19 @@ jobs:
               await page.getByText('QA partner message',{exact:true}).waitFor({timeout:40000});
               assert.equal(await page.getByText('QA other space message',{exact:true}).count(),0);
               console.log('PASS live synthetic pair change without reload (mock)',width);
+              const clockCases=await page.evaluate(()=>({
+                valid: ['Asia/Jerusalem','America/New_York','Asia/Kathmandu','UTC'].every(validZone),
+                invalid: ['Invalid/Zone','+02:00','',null].every(z=>!validZone(z)),
+                days: ['Asia/Jerusalem','America/New_York','Asia/Kathmandu'].map(z=>zonedDay(new Date('2026-12-04T22:30:00Z'),z)),
+                winter: new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date('2026-01-15T12:00:00Z')),
+                summer: new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date('2026-07-15T12:00:00Z'))
+              }));
+              assert.equal(clockCases.valid,true);
+              assert.equal(clockCases.invalid,true);
+              assert.deepEqual(clockCases.days,['2026-12-05','2026-12-04','2026-12-05']);
+              assert.equal(clockCases.winter,'14:00');
+              assert.equal(clockCases.summer,'15:00');
+              console.log('PASS account time zone validation and local day boundaries',width);
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
