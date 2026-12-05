@@ -763,6 +763,37 @@ jobs:
               }
               await page.locator('#lang').selectOption('en');
               console.log('PASS internal eight language switching persistence direction calendar drafts and viewport checks',width);
+              for(const locale of ['en','he','ar','es','fr','pt','ru','de']){
+                await page.locator('#lang').selectOption(locale);
+                for(const view of ['calendar','space']){
+                  await page.goto('http://localhost:8765/account.html?view='+view);
+                  await page.locator(view==='calendar'?'#couple-calendar':'#emotional-space').waitFor();
+                  const audit=await page.evaluate(()=>{
+                    const visible=e=>e.getClientRects().length>0;
+                    const nav=document.querySelector('nav.app-nav');
+                    const header=document.querySelector('#lang').getBoundingClientRect();
+                    return {overflow:document.documentElement.scrollWidth>innerWidth+2,navNamed:!!nav?.getAttribute('aria-label')?.trim(),langNamed:!!document.querySelector('#lang').getAttribute('aria-label')?.trim(),headerInside:header.left>=-2&&header.right<=innerWidth+2,emptyButtons:[...document.querySelectorAll('button')].filter(e=>visible(e)&&!e.textContent.trim()&&!e.getAttribute('aria-label')&&!e.getAttribute('title')).length};
+                  });
+                  assert.equal(audit.overflow,false,locale+' '+view+' overflow');
+                  assert.equal(audit.navNamed,true);
+                  assert.equal(audit.langNamed,true);
+                  assert.equal(audit.headerInside,true);
+                  assert.equal(audit.emptyButtons,0,locale+' '+view+' unnamed buttons');
+                  for(const field of await page.locator('#app textarea:visible').all()){
+                    const id=await field.getAttribute('id');
+                    if(!id)continue;
+                    await field.fill('QA unsent draft '+id);
+                    await page.locator('#lang').selectOption(locale==='en'?'he':'en');
+                    assert.equal(await page.locator('#'+id).inputValue(),'QA unsent draft '+id);
+                    await page.locator('#lang').selectOption(locale);
+                    assert.equal(await page.locator('#'+id).inputValue(),'QA unsent draft '+id);
+                    await page.locator('#'+id).fill('');
+                  }
+                }
+              }
+              await page.locator('#lang').selectOption('en');
+              console.log('PASS expanded internal draft accessibility header and overflow checks',width);
+
 
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
