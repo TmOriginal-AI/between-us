@@ -139,3 +139,10 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 96 was documentation only. Runs 97–100 added 144 wording changes (13, 13, 99, 19 respectively). Daily question arrays contain 365 unique entries per language; recurring question wording reviewed, not exhaustive semantic validation. Emotional labels and task categories aligned across languages.
 - Phase 7 remains 4/12 initial groups covered. Remaining task template review (48 per language), internal string and semantic review gaps, then internal language switching, persistence, direction and drafts. Real backend and device acceptance remain deferred.
 - Version remains 0.10.4; next regular checkpoint run 105. Version 0.10.5 planned at phase 7 completion, including cache and changelog updates.
+
+
+## Phase 7 checkpoint through run 105
+- Runs 101–105 succeeded. Run 102 refined 32 task templates across seven languages; run 103 refined 12 internal strings; run 104 added textarea draft preservation.
+- Run 105: https://github.com/TmOriginal-AI/between-us/actions/runs/47564361510; 118 PASS markers verified in logs, including internal eight-language switching, persistence, direction, calendar draft and selected viewport checks at 390 and 1280 px.
+- Initial coverage: 7/12 groups (58.3%): 7.1, 7.3, 7.4, 7.5, 7.7, 7.8, 7.12. Remaining: linguistic quality, broader draft coverage, visual consistency, accessibility and overflow. Real devices and backend acceptance remain deferred. Deployment 167 not independently verified.
+- Version 0.10.4; next regular checkpoint run 110. Group remaining checks where feasible; do not claim exhaustive linguistic or accessibility validation from automated checks.
