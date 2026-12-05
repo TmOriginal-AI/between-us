@@ -1,4 +1,4 @@
-name: MASTER QA - independent public UI checks
+name: MASTER QA - expanded public UI checks
 on:
   workflow_dispatch:
 permissions:
@@ -6,7 +6,7 @@ permissions:
 jobs:
   public-ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,7 +48,7 @@ jobs:
               for(const lang of ['he','en','es','fr','ar','pt','ru','de']){
                 const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
                 await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
-                const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+                const page=await ctx.newPage();page.setDefaultTimeout(5000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
                 const label=`${width}px ${lang}`;
                 let ready=false;
                 await check('public UI',label+' load',async()=>{const res=await page.goto(base+'account.html',{timeout:15000});assert.ok(res?.ok());await page.locator('form[data-form="login"]').waitFor({timeout:5000});ready=true;});
@@ -58,6 +58,16 @@ jobs:
                   await check('responsive',label+' horizontal overflow',async()=>{const d=await page.evaluate(()=>({actual:document.documentElement.scrollWidth,expected:innerWidth}));assert.ok(d.actual<=d.expected+2,JSON.stringify(d));return d;});
                   await check('accessibility',label+' axe WCAG A/AA',async()=>{const a=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.equal(a.violations.length,0,JSON.stringify(a.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,targets:v.nodes.map(n=>n.target)}))));});
                   await check('performance',label+' navigation timing',async()=>{const t=await page.evaluate(()=>performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd);assert.ok(Number.isFinite(t)&&t>0,'Missing timing');return {domContentLoadedMs:t,informational:true};});
+                  await check('language',label+' sequential language switching',async()=>{for(const next of ['en','ar','he',lang]){await page.locator('#lang').selectOption(next);await page.waitForFunction(l=>document.documentElement.lang===l,next);assert.equal(await page.locator('html').getAttribute('dir'),['he','ar'].includes(next)?'rtl':'ltr');}});
+                  await check('forms',label+' login email draft survives language switch',async()=>{const email=page.locator('form[data-form="login"] input[type="email"]');await email.fill('draft@example.invalid');await page.locator('#lang').selectOption(lang==='en'?'he':'en');assert.equal(await email.inputValue(),'draft@example.invalid');await page.locator('#lang').selectOption(lang);await email.fill('');});
+                  for(const form of ['signup','forgot']){
+                    await check('public navigation',label+' '+form+' form',async()=>{await page.goto(base+'account.html');await page.locator('[data-action="'+form+'"]').click();await page.locator('form[data-form="'+form+'"]').waitFor({timeout:5000});});
+                    await check('responsive',label+' '+form+' overflow',async()=>{await page.locator('form[data-form="'+form+'"]').waitFor({timeout:5000});const d=await page.evaluate(()=>({actual:document.documentElement.scrollWidth,expected:innerWidth}));assert.ok(d.actual<=d.expected+2,JSON.stringify(d));return d;});
+                    await check('accessibility',label+' '+form+' axe WCAG A/AA',async()=>{await page.locator('form[data-form="'+form+'"]').waitFor({timeout:5000});const a=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.equal(a.violations.length,0,JSON.stringify(a.violations.map(v=>({id:v.id,impact:v.impact,targets:v.nodes.map(n=>n.target)}))));});
+                    await check('public navigation',label+' '+form+' return to login',async()=>{await page.locator('[data-action="login"]').click();await page.locator('form[data-form="login"]').waitFor({timeout:5000});});
+                  }
+                  await check('resilience',label+' login usable with external requests blocked',async()=>{await page.goto(base+'account.html');await page.locator('form[data-form="login"]').waitFor({timeout:5000});assert.ok(await page.locator('form[data-form="login"] input[type="email"]').isEnabled());});
+                  await check('performance',label+' local login DOM ready under 3000ms',async()=>{const t=await page.evaluate(()=>performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd);assert.ok(Number.isFinite(t)&&t>0&&t<=3000,`DOM ready: ${t} ms; local CI budget: 3000 ms`);return t;});
                   await check('stability',label+' uncaught JavaScript errors',()=>assert.deepEqual(errors,[]));
                 }else{results.push({group:'public UI',name:label+' dependent checks',status:'BLOCKED',detail:'Initial page load failed'});}
                 await ctx.close();
@@ -68,7 +78,7 @@ jobs:
           for(const name of ['Existing regression workflow (separate run)','Authenticated functionality and drafts','Real account lifecycle and backend authorization','Couple synchronization and calendar writes','Location catalogue and timezone behavior','Full linguistic quality review','Physical device acceptance','Authenticated performance and resilience'])results.push({group:'remaining coverage',name,status:'NOT RUN',detail:'Outside this independent public UI suite'});
           fs.writeFileSync('qa-report/results.json',JSON.stringify(results,null,2));
           const counts={};for(const r of results)counts[r.status]=(counts[r.status]||0)+1;
-          const md=['# MASTER QA: public UI subset','',...Object.entries(counts).map(([k,v])=>`- ${k}: ${v}`),'','| Group | Check | Result | Evidence |','|---|---|---|---|',...results.map(r=>[r.group,r.name,r.status,JSON.stringify(r.detail??'').replace(/\|/g,'\\|').replace(/\n/g,' ')].join(' | ')).map(s=>'| '+s+' |')].join('\n');
+          const md=['# MASTER QA v2: expanded public UI subset','',...Object.entries(counts).map(([k,v])=>`- ${k}: ${v}`),'','| Group | Check | Result | Evidence |','|---|---|---|---|',...results.map(r=>[r.group,r.name,r.status,JSON.stringify(r.detail??'').replace(/\|/g,'\\|').replace(/\n/g,' ')].join(' | ')).map(s=>'| '+s+' |')].join('\n');
           fs.writeFileSync('qa-report/summary.md',md);if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,md+'\n');
           console.log(counts);if(counts.FAIL||counts.BLOCKED)process.exitCode=1;
           JS
