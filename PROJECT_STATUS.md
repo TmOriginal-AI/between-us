@@ -1,5 +1,5 @@
 # BETWEEN US | Project status and handoff
-Updated: 2026-12-04. Application version: 0.10.4.
+Updated: 2026-12-05. Application version: 0.10.4.
 Repository: https://github.com/TmOriginal-AI/between-us
 Live app: https://tmoriginal-ai.github.io/between-us/
 QA: https://github.com/TmOriginal-AI/between-us/actions
@@ -14,8 +14,8 @@ Update this file every five QA runs, at each phase completion, and before handof
 3. Navigation: completed defined mock checklist; actual device/account acceptance still pending.
 4. Functionality: mock coverage substantially completed; calendar event creation and deletion remain open.
 5. Couple synchronization: all nine planned mock groups passed; actual backend synchronization and cross-pair isolation remain open.
-6. Location/time: next phase, formal QA pending.
-7. UI/languages: pending.
+6. Location/time: 12/12 initial mock groups passed; real checks remain open.
+7. UI/languages: in progress; 1/12 groups verified, language quality review ongoing.
 8. Performance/stability: pending.
 9. Regression: pending final comprehensive pass.
 10. Acceptance: pending.
@@ -72,7 +72,7 @@ Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current work
 - Location catalogue prior audit: 254 countries/territories, 6,191,039 records against selected source, 1,893 without timezone, 3 unassigned country records. Formal location/time QA still pending.
 
 ## Resume instructions
-Read this file and current repository code. Verify latest QA run before making changes. Continue phase 6 with location and time QA; phase 4 calendar writes remain open, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint by run 55 or earlier if a phase completes.
+Read this file and current repository code. Verify latest QA run before making changes. Continue phase 7 with UI and language QA; phase 4 calendar writes remain open, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint every five QA runs or earlier if a phase completes.
 
 
 ## Phase 6 checkpoint through run 55
@@ -96,3 +96,12 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 64 (47429177254): 112 PASS, real country catalogue and Israeli regional/locality data loading. Not an exhaustive global record scan.
 - Run 65 (47431409382): 114 PASS, 57 per viewport, shared couple zone independent of personal zone and refreshed mocked server status. No assertion errors.
 - Phase 6: 12/12 planned groups have initial automated coverage. Application version 0.10.4. Real two-account synchronization, actual persistence, physical devices, full location picker interaction and exhaustive global catalogue validation remain open. Earlier deferred checks remain open. Do not label the application production-stable solely on these results.
+
+## Phase 7 checkpoint through run 72
+- Run 68 (47434177818): passed recursive translation dictionary completeness checks in both viewports. Run 67 failed before the corrected check.
+- Run 69 (47445425367): passed after conversation navigation label changes in four languages; deployment 132 succeeded.
+- Run 70 (47483447079): passed after daily answer sharing message changes; deployment 133 succeeded.
+- Run 71 (47489565080): passed after selected daily question wording changes; deployment 134 succeeded.
+- Run 72 (47490061724): passed after selected French, Russian and German wording changes; deployment 135 succeeded.
+- Phase 7: 1/12 groups verified (dictionary completeness); language quality review remains partial. Existing QA success does not establish linguistic quality or physical device acceptance. Remaining groups: language quality, switching, persistence, RTL/LTR, draft preservation, mobile, desktop, visual consistency, accessibility, overflow and UI regression.
+- Application version still 0.10.4; text changes since that checkpoint should be included in the next version bump. Workflow update attempt was blocked; do not retry unchanged or bypass. Next: continue language review and independently verify language switching. Update checkpoint after five additional QA runs or phase completion.
