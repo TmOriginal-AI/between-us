@@ -737,6 +737,33 @@ jobs:
               await page.goto('http://localhost:8765/account.html?view=space');
               await page.locator('#emotional-space').waitFor();
               console.log('PASS eight language translation dictionary completeness',width);
+              for(const locale of ['en','he','ar','es','fr','pt','ru','de']){
+                await page.locator('#lang').selectOption(locale);
+                assert.equal(await page.locator('html').getAttribute('lang'),locale);
+                assert.equal(await page.locator('html').getAttribute('dir'),['he','ar'].includes(locale)?'rtl':'ltr');
+                await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
+                await page.locator('#couple-calendar').waitFor();
+                assert.equal(await page.locator('#lang').inputValue(),locale);
+                const draft=page.locator('#entry-event-body');
+                await draft.fill('QA draft '+locale);
+                const next=locale==='en'?'he':'en';
+                await page.locator('#lang').selectOption(next);
+                assert.equal(await draft.inputValue(),'QA draft '+locale);
+                await page.locator('#lang').selectOption(locale);
+                assert.equal(await draft.inputValue(),'QA draft '+locale);
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+                assert.ok(await page.locator('nav.app-nav').getAttribute('aria-label'));
+                await page.reload();
+                await page.locator('#couple-calendar').waitFor();
+                assert.equal(await page.locator('#lang').inputValue(),locale);
+                await page.goto('http://localhost:8765/account.html?view=space');
+                await page.locator('#emotional-space').waitFor();
+                assert.equal(await page.locator('#lang').inputValue(),locale);
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+              }
+              await page.locator('#lang').selectOption('en');
+              console.log('PASS internal eight language switching persistence direction calendar drafts and viewport checks',width);
+
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
               await page.locator('#couple-calendar').waitFor();
               await page.locator('[data-day="2026-12-04"][aria-pressed="true"]').waitFor();
