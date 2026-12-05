@@ -1,0 +1,80 @@
+name: MASTER QA - independent public UI checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright @axe-core/playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Independent checks and report
+        run: |
+          mkdir -p qa-report
+          python3 -m http.server 8765 --bind 127.0.0.1 >qa-report/server.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import AxeBuilder from '@axe-core/playwright';
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const results=[];
+          async function check(group,name,fn){
+            const start=Date.now();
+            try {const detail=await fn();results.push({group,name,status:'PASS',detail,ms:Date.now()-start});}
+            catch(e){results.push({group,name,status:'FAIL',detail:String(e.message),ms:Date.now()-start});}
+          }
+          const base='http://127.0.0.1:8765/';
+          let browser;
+          try {
+            for(const file of ['index.html','account.html']){
+              await check('static',file+' inline JavaScript syntax',()=>{
+                const html=fs.readFileSync(file,'utf8');
+                const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+                assert.ok(scripts.length,'No inline scripts found');
+                scripts.forEach((s,i)=>{const p=`qa-report/syntax-${file}-${i}.js`;fs.writeFileSync(p,s[1]);execFileSync('node',['--check',p],{stdio:'pipe'});fs.unlinkSync(p);});
+              });
+              await check('static',file+' viewport and title',()=>{const s=fs.readFileSync(file,'utf8');assert.match(s,/<meta[^>]+name="viewport"/i);assert.match(s,/<title>[^<]+<\/title>/i);});
+            }
+            await check('PWA','manifest and local icons',()=>{const m=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));assert.ok(m.name||m.short_name);assert.ok(m.icons?.length);for(const i of m.icons){assert.ok(fs.existsSync(i.src.replace(/^\.\//,'')),`Missing icon: ${i.src}`);}});
+            browser=await chromium.launch();
+            for(const width of [320,390,768,1280]){
+              for(const lang of ['he','en','es','fr','ar','pt','ru','de']){
+                const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
+                await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
+                const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+                const label=`${width}px ${lang}`;
+                let ready=false;
+                await check('public UI',label+' load',async()=>{const res=await page.goto(base+'account.html',{timeout:15000});assert.ok(res?.ok());await page.locator('form[data-form="login"]').waitFor({timeout:5000});ready=true;});
+                if(ready){
+                  await check('language',label+' selection and direction',async()=>{await page.locator('#lang').selectOption(lang,{timeout:5000});await page.waitForFunction(l=>document.documentElement.lang===l,lang,{timeout:5000});assert.equal(await page.locator('html').getAttribute('dir'),['he','ar'].includes(lang)?'rtl':'ltr');});
+                  await check('language',label+' reload persistence',async()=>{await page.reload();await page.locator('form[data-form="login"]').waitFor({timeout:5000});assert.equal(await page.locator('html').getAttribute('lang'),lang);});
+                  await check('responsive',label+' horizontal overflow',async()=>{const d=await page.evaluate(()=>({actual:document.documentElement.scrollWidth,expected:innerWidth}));assert.ok(d.actual<=d.expected+2,JSON.stringify(d));return d;});
+                  await check('accessibility',label+' axe WCAG A/AA',async()=>{const a=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();assert.equal(a.violations.length,0,JSON.stringify(a.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,targets:v.nodes.map(n=>n.target)}))));});
+                  await check('performance',label+' navigation timing',async()=>{const t=await page.evaluate(()=>performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd);assert.ok(Number.isFinite(t)&&t>0,'Missing timing');return {domContentLoadedMs:t,informational:true};});
+                  await check('stability',label+' uncaught JavaScript errors',()=>assert.deepEqual(errors,[]));
+                }else{results.push({group:'public UI',name:label+' dependent checks',status:'BLOCKED',detail:'Initial page load failed'});}
+                await ctx.close();
+              }
+            }
+          } catch(e){results.push({group:'runner',name:'Infrastructure',status:'FAIL',detail:String(e.stack)});}
+          finally {if(browser)await browser.close();}
+          for(const name of ['Existing regression workflow (separate run)','Authenticated functionality and drafts','Real account lifecycle and backend authorization','Couple synchronization and calendar writes','Location catalogue and timezone behavior','Full linguistic quality review','Physical device acceptance','Authenticated performance and resilience'])results.push({group:'remaining coverage',name,status:'NOT RUN',detail:'Outside this independent public UI suite'});
+          fs.writeFileSync('qa-report/results.json',JSON.stringify(results,null,2));
+          const counts={};for(const r of results)counts[r.status]=(counts[r.status]||0)+1;
+          const md=['# MASTER QA: public UI subset','',...Object.entries(counts).map(([k,v])=>`- ${k}: ${v}`),'','| Group | Check | Result | Evidence |','|---|---|---|---|',...results.map(r=>[r.group,r.name,r.status,JSON.stringify(r.detail??'').replace(/\|/g,'\\|').replace(/\n/g,' ')].join(' | ')).map(s=>'| '+s+' |')].join('\n');
+          fs.writeFileSync('qa-report/summary.md',md);if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,md+'\n');
+          console.log(counts);if(counts.FAIL||counts.BLOCKED)process.exitCode=1;
+          JS
+      - name: Save QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: master-qa-report
+          path: qa-report/
