@@ -72,7 +72,7 @@ Existing paired fixture route: **/rest/v1/rpc/between_us_*; inspect current work
 - Location catalogue prior audit: 254 countries/territories, 6,191,039 records against selected source, 1,893 without timezone, 3 unassigned country records. Formal location/time QA still pending.
 
 ## Resume instructions
-Read this file and current repository code. Verify latest QA run before making changes. Continue phase 7 with UI and language QA; phase 4 calendar writes remain open, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint every five QA runs or earlier if a phase completes.
+Read this file and current repository code. Verify latest QA run before making changes. Continue phase 7 with UI and language QA; phase 4 calendar writes remain open, without adding features. Report actual results and remaining limitations in Hebrew. Provide direct GitHub Actions run links. Update this checkpoint only at QA run numbers divisible by five.
 
 
 ## Phase 6 checkpoint through run 55
@@ -125,3 +125,10 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 90: https://github.com/TmOriginal-AI/between-us/actions/runs/47522675193, 116 PASS markers including eight-language dictionary completeness at 390 and 1280 widths. Deployment 152 succeeded: https://github.com/TmOriginal-AI/between-us/actions/runs/47522674388.
 - Runs 87–90 added 36 net wording corrections, bringing the cumulative total since run 81 to 72. Main-screen dictionary review completed; internal account dictionary and question arrays still require review. Run 89 introduced a French question perspective error, corrected before run 90.
 - Phase 7 remains 4/12 groups with initial coverage. Next: internal translation review, then internal language switching, persistence, direction and drafts. No production-readiness claim. Next regular documentation checkpoint: run 95.
+
+
+## Phase 7 checkpoint through run 95
+- Run 95: https://github.com/TmOriginal-AI/between-us/actions/runs/47534515872, 116 PASS markers; deployment 157 succeeded: https://github.com/TmOriginal-AI/between-us/actions/runs/47534514857.
+- Runs 91–95 succeeded. Runs 94 and 95 added 40 wording corrections in account.html, including navigation, validation, location and shared time zone labels. Earlier runs 92–93 refined account wording and daily questions.
+- Phase 7 remains 4/12 initial groups covered. Internal linguistic review and question arrays remain partial; next complete remaining review, then internal language switching, persistence, direction and drafts. No production readiness claim.
+- Application version remains 0.10.4. Plan to bump to 0.10.5 at phase 7 completion, update service worker cache and changelog, and verify cache behavior separately. Next documentation checkpoint: run 100.
