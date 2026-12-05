@@ -113,3 +113,9 @@ Read this file and current repository code. Verify latest QA run before making c
 - Runs 81–83: 25 wording corrections across eight languages. Review is partial, not native-speaker certification or exhaustive linguistic validation.
 - Phase 7 mapping: 7.1 dictionary completeness, 7.7 basic mobile, 7.8 basic desktop, 7.12 current UI regression have initial coverage (4/12). 7.2 linguistic quality partial; 7.3 switching, 7.4 persistence, 7.5 direction, 7.6 drafts, 7.10 accessibility, 7.11 overflow have partial public UI coverage but internal gaps; 7.9 header geometry passed, wider design review pending.
 - Next: review remaining translation text, then focus on internal language switching, persistence, direction and drafts together. Do not repeat public tests as new coverage. Real backend/account/device acceptance remains deferred. Version remains 0.10.4; no claim of production readiness.
+
+
+## Phase 7 checkpoint through run 85
+- Run 85: https://github.com/TmOriginal-AI/between-us/actions/runs/47515824832, 116 PASS markers, dictionary completeness at both widths. Deployment 147 succeeded: https://github.com/TmOriginal-AI/between-us/actions/runs/47515823787.
+- Run 84 documentation-only regression succeeded. Run 85 added 11 wording corrections, bringing runs 81–85 to 36 corrections. Phase 7 remains 4/12 initial groups covered; linguistic review partial.
+- User requested documentation checkpoints at multiples of five QA runs only. Next regular checkpoint: run 90. Continue remaining language review and internal UI gaps without repeating public coverage.
