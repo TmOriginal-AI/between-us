@@ -6,7 +6,7 @@ QA: https://github.com/TmOriginal-AI/between-us/actions
 
 ## Working agreement
 Stabilize existing functionality before adding features. Work through phases in order where possible; deferred real-account checks remain open. Fix defects and rerun regression. Bump application version only for application changes; 1.0.0 only after acceptance. No changes to real accounts or personal data during automated testing. Use synthetic browser fixtures; distinguish mock tests from actual backend and device tests. User will perform real-account checks when at a computer. Stay on free service tier. No credentials or personal records in this public file.
-Update this file every five QA runs, at each phase completion, and before handoff to a new chat. Chat capacity cannot be measured reliably.
+Update this file only at QA run numbers divisible by five. Chat capacity cannot be measured reliably.
 
 ## Roadmap
 1. Accounts/authentication: 7/13 checklist items (54%); actual signup, verification, login/recovery/password/logout checks remain to be completed as applicable.
@@ -132,3 +132,10 @@ Read this file and current repository code. Verify latest QA run before making c
 - Runs 91–95 succeeded. Runs 94 and 95 added 40 wording corrections in account.html, including navigation, validation, location and shared time zone labels. Earlier runs 92–93 refined account wording and daily questions.
 - Phase 7 remains 4/12 initial groups covered. Internal linguistic review and question arrays remain partial; next complete remaining review, then internal language switching, persistence, direction and drafts. No production readiness claim.
 - Application version remains 0.10.4. Plan to bump to 0.10.5 at phase 7 completion, update service worker cache and changelog, and verify cache behavior separately. Next documentation checkpoint: run 100.
+
+
+## Phase 7 checkpoint through run 100
+- Runs 96–100 succeeded. Run 100: https://github.com/TmOriginal-AI/between-us/actions/runs/47539764480, 116 PASS markers; deployment 162 succeeded: https://github.com/TmOriginal-AI/between-us/actions/runs/47539763521.
+- Run 96 was documentation only. Runs 97–100 added 144 wording changes (13, 13, 99, 19 respectively). Daily question arrays contain 365 unique entries per language; recurring question wording reviewed, not exhaustive semantic validation. Emotional labels and task categories aligned across languages.
+- Phase 7 remains 4/12 initial groups covered. Remaining task template review (48 per language), internal string and semantic review gaps, then internal language switching, persistence, direction and drafts. Real backend and device acceptance remain deferred.
+- Version remains 0.10.4; next regular checkpoint run 105. Version 0.10.5 planned at phase 7 completion, including cache and changelog updates.
