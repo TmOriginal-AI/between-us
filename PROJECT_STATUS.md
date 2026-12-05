@@ -119,3 +119,9 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 85: https://github.com/TmOriginal-AI/between-us/actions/runs/47515824832, 116 PASS markers, dictionary completeness at both widths. Deployment 147 succeeded: https://github.com/TmOriginal-AI/between-us/actions/runs/47515823787.
 - Run 84 documentation-only regression succeeded. Run 85 added 11 wording corrections, bringing runs 81–85 to 36 corrections. Phase 7 remains 4/12 initial groups covered; linguistic review partial.
 - User requested documentation checkpoints at multiples of five QA runs only. Next regular checkpoint: run 90. Continue remaining language review and internal UI gaps without repeating public coverage.
+
+
+## Phase 7 checkpoint through run 90
+- Run 90: https://github.com/TmOriginal-AI/between-us/actions/runs/47522675193, 116 PASS markers including eight-language dictionary completeness at 390 and 1280 widths. Deployment 152 succeeded: https://github.com/TmOriginal-AI/between-us/actions/runs/47522674388.
+- Runs 87–90 added 36 net wording corrections, bringing the cumulative total since run 81 to 72. Main-screen dictionary review completed; internal account dictionary and question arrays still require review. Run 89 introduced a French question perspective error, corrected before run 90.
+- Phase 7 remains 4/12 groups with initial coverage. Next: internal translation review, then internal language switching, persistence, direction and drafts. No production-readiness claim. Next regular documentation checkpoint: run 95.
