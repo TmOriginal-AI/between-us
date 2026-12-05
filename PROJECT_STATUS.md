@@ -15,7 +15,7 @@ Update this file every five QA runs, at each phase completion, and before handof
 4. Functionality: mock coverage substantially completed; calendar event creation and deletion remain open.
 5. Couple synchronization: all nine planned mock groups passed; actual backend synchronization and cross-pair isolation remain open.
 6. Location/time: 12/12 initial mock groups passed; real checks remain open.
-7. UI/languages: in progress; 1/12 groups verified, language quality review ongoing.
+7. UI/languages: in progress; 4/12 groups have initial automated coverage, language quality review ongoing.
 8. Performance/stability: pending.
 9. Regression: pending final comprehensive pass.
 10. Acceptance: pending.
@@ -105,3 +105,11 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 72 (47490061724): passed after selected French, Russian and German wording changes; deployment 135 succeeded.
 - Phase 7: 1/12 groups verified (dictionary completeness); language quality review remains partial. Existing QA success does not establish linguistic quality or physical device acceptance. Remaining groups: language quality, switching, persistence, RTL/LTR, draft preservation, mobile, desktop, visual consistency, accessibility, overflow and UI regression.
 - Application version still 0.10.4; text changes since that checkpoint should be included in the next version bump. Workflow update attempt was blocked; do not retry unchanged or bypass. Next: continue language review and independently verify language switching. Update checkpoint after five additional QA runs or phase completion.
+
+
+## Phase 7 checkpoint through run 83
+- QA browser runs 80–83 passed with 116 PASS markers each in the verified logs; latest run: https://github.com/TmOriginal-AI/between-us/actions/runs/47513649087. Deployment 145 succeeded: https://github.com/TmOriginal-AI/between-us/actions/runs/47513648087.
+- MASTER QA run 3: https://github.com/TmOriginal-AI/between-us/actions/runs/47509358703 — 613 PASS, 8 NOT RUN. Public UI only, four widths and eight languages; external requests and service workers blocked. Previous 32 accessibility failures resolved by correcting location input ARIA attributes.
+- Runs 81–83: 25 wording corrections across eight languages. Review is partial, not native-speaker certification or exhaustive linguistic validation.
+- Phase 7 mapping: 7.1 dictionary completeness, 7.7 basic mobile, 7.8 basic desktop, 7.12 current UI regression have initial coverage (4/12). 7.2 linguistic quality partial; 7.3 switching, 7.4 persistence, 7.5 direction, 7.6 drafts, 7.10 accessibility, 7.11 overflow have partial public UI coverage but internal gaps; 7.9 header geometry passed, wider design review pending.
+- Next: review remaining translation text, then focus on internal language switching, persistence, direction and drafts together. Do not repeat public tests as new coverage. Real backend/account/device acceptance remains deferred. Version remains 0.10.4; no claim of production readiness.
