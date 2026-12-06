@@ -17,7 +17,7 @@ Update this file only at QA run numbers divisible by five. Chat capacity cannot 
 6. Location/time: 12/12 initial mock groups passed; real checks remain open.
 7. UI/languages: 12/12 groups have initial coverage; native-speaker and actual device acceptance pending.
 8. Performance/stability: 9/9 initial groups covered; production latency, long-duration memory and offline upgrade acceptance pending.
-9. Regression: in progress; run 125 passed 136 mock browser PASS markers. Actual backend and device acceptance remain open.
+9. Regression: in progress; run 129 passed 148 mock browser PASS markers. Actual backend and device acceptance remain open.
 10. Acceptance: pending.
 
 ## Latest verified QA
@@ -161,3 +161,12 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 124: https://github.com/TmOriginal-AI/between-us/actions/runs/47638384894 - 136 PASS; obsolete shell cache cleanup, unrelated cache preservation, offline private navigation blocked and online recovery.
 - Run 125: https://github.com/TmOriginal-AI/between-us/actions/runs/47653315503 - 136 PASS; checkout and setup-node upgraded to v5, Node 20 action warning absent; internal punycode deprecation warning remains. Test runtime Node 22 unchanged.
 - Phase 9 ongoing. Production deployment, real backend authorization, physical devices, calendar writes and other deferred acceptance checks remain unverified. No paid tier changes. Next documentation checkpoint 130.
+
+
+## Checkpoint 130 (prepared before QA run 130)
+- Run 126: https://github.com/TmOriginal-AI/between-us/actions/runs/47657969012 - successful documentation-triggered regression.
+- Run 127: https://github.com/TmOriginal-AI/between-us/actions/runs/47663826071 - 140 PASS markers; synthetic session and pair identity changes during polling prevent stale results from being applied at both tested viewport widths.
+- Run 128: https://github.com/TmOriginal-AI/between-us/actions/runs/47667505879 - 144 PASS markers; near-expiry sequential fallback and simulated offline guard.
+- Run 129: https://github.com/TmOriginal-AI/between-us/actions/runs/47673554016 - 148 PASS markers; simulated HTTP 503 task read failure isolated from other shared data and subsequent forced polling restored task data.
+- Run 130 is the documentation-triggered full regression; outcome pending at this checkpoint. No new application changes since 0.10.6. Next documentation checkpoint 135.
+- Phase 9 remains in progress. Next prioritize unresolved acceptance prerequisites and review remaining regression gaps instead of duplicating completed checks. Actual backend authorization, real accounts, physical devices, calendar writes and production deployment remain unverified. No paid services authorized.
