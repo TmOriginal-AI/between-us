@@ -793,6 +793,26 @@ jobs:
               }
               await page.locator('#lang').selectOption('en');
               console.log('PASS expanded internal draft accessibility header and overflow checks',width);
+              // Phase 8 baseline: local mocked navigation, not production latency.
+              const perfSamples=[];
+              for(let cycle=0;cycle<3;cycle++){
+                for(const [view,selector] of [['calendar','#couple-calendar'],['space','#emotional-space']]){
+                  const started=Date.now();
+                  await page.goto('http://localhost:8765/account.html?view='+view);
+                  await page.locator(selector).waitFor({timeout:15000});
+                  const elapsed=Date.now()-started;
+                  assert.ok(elapsed<20000,'mock navigation timeout '+view);
+                  const metrics=await page.evaluate(()=>({nodes:document.getElementsByTagName('*').length,heap:performance.memory?.usedJSHeapSize??null,resources:performance.getEntriesByType('resource').length}));
+                  perfSamples.push({cycle,view,elapsed,...metrics});
+                }
+              }
+              console.log('PERF baseline '+JSON.stringify({width,samples:perfSamples}));
+              console.log('PASS repeated mock navigation stability and performance baseline',width);
+              const cacheSource=await (await page.request.get('http://localhost:8765/sw.js')).text();
+              assert.ok(cacheSource.includes("between-us-shell-0.10.5"));
+              assert.ok(!cacheSource.includes("between-us-shell-0.10.4"));
+              console.log('PASS static service worker cache version consistency',width);
+
 
 
               await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
