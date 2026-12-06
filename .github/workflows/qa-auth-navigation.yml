@@ -812,6 +812,26 @@ jobs:
               assert.ok(cacheSource.includes("between-us-shell-0.10.5"));
               assert.ok(!cacheSource.includes("between-us-shell-0.10.4"));
               console.log('PASS static service worker cache version consistency',width);
+              const stressSamples=[];
+              for(let cycle=0;cycle<12;cycle++){
+                const view=cycle%2?'space':'calendar';
+                const started=Date.now();
+                await page.goto('http://localhost:8765/account.html?view='+view);
+                await page.locator(view==='space'?'#emotional-space':'#couple-calendar').waitFor({timeout:15000});
+                stressSamples.push(await page.evaluate(()=>({nodes:document.getElementsByTagName('*').length,heap:performance.memory?.usedJSHeapSize??null})));
+                assert.ok(Date.now()-started<20000);
+              }
+              console.log('PERF stress '+JSON.stringify({width,samples:stressSamples}));
+              console.log('PASS repeated navigation stress (mock)',width);
+              await ctx.setOffline(true);
+              try{
+                const failed=await page.goto('http://localhost:8765/account.html?view=space',{timeout:10000}).then(()=>false,()=>true);
+                assert.equal(failed,true,'offline navigation should fail with service workers blocked');
+              }finally{await ctx.setOffline(false);}
+              await page.goto('http://localhost:8765/account.html?view=space');
+              await page.locator('#emotional-space').waitFor({timeout:15000});
+              console.log('PASS connectivity restoration and authenticated navigation (mock, service workers blocked)',width);
+
 
 
 
