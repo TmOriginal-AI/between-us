@@ -472,6 +472,25 @@ jobs:
               });
               assert.deepEqual(offlineGuard,{exercised:true,sharedUnchanged:true});
               console.log('PASS in-flight polling discards results when offline (mock)',width);
+              await page.waitForFunction(()=>!pollTask&&!busy);
+              let failedTaskReads=0;
+              const failTaskRead=async route=>{
+                failedTaskReads++;
+                await route.fulfill({status:503,json:{message:'QA temporary task read failure'}});
+              };
+              const taskReadPattern='**/rest/v1/rpc/between_us_tasks_list';
+              await page.route(taskReadPattern,failTaskRead);
+              try{
+                await page.evaluate(()=>pollShared(true));
+                assert.ok(failedTaskReads>=1);
+                const partial=await page.evaluate(()=>({tasksUnavailable:coupleTasks===null,entriesAvailable:Array.isArray(coupleEntries),notesAvailable:Array.isArray(shared)&&shared.some(n=>n.body==='QA partner message'),paused:syncPaused}));
+                assert.deepEqual(partial,{tasksUnavailable:true,entriesAvailable:true,notesAvailable:true,paused:false});
+                console.log('PASS partial polling failure isolates unavailable task data (mock)',width);
+              }finally{await page.unroute(taskReadPattern,failTaskRead);}
+              await page.evaluate(()=>pollShared(true));
+              assert.equal(await page.evaluate(()=>Array.isArray(coupleTasks)&&coupleTasks.some(t=>t.title==='QA partner task')),true);
+              console.log('PASS polling restores task data after temporary failure (mock)',width);
+
 
 
 
