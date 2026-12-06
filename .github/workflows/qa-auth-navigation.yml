@@ -312,15 +312,22 @@ jobs:
                 }
                 if(name==='entries_add'){
                   assert.equal(body.expected_pair,'qa-pair');
-                  assert.equal(body.entry_kind,'memory');
-                  assert.equal(body.chosen_date,'2026-11-20');
-                  assert.equal(body.chosen_repeat,'none');
-                  mockEntries.push({id:'qa-own-memory',kind:body.entry_kind,mine:true,title:body.entry_title,body:body.entry_body,entry_date:body.chosen_date,created_at:now});
+                  assert.ok(['memory','event'].includes(body.entry_kind));
+                  if(body.entry_kind==='memory'){
+                    assert.equal(body.chosen_date,'2026-11-20');
+                    assert.equal(body.chosen_repeat,'none');
+                  }else{
+                    assert.equal(body.chosen_date,'2026-12-12');
+                    assert.equal(body.chosen_repeat,'weekly');
+                    assert.equal(body.chosen_type,1);
+                    assert.equal(body.entry_title,'QA own calendar event');
+                  }
+                  mockEntries.push({id:'qa-own-'+body.entry_kind,kind:body.entry_kind,mine:true,title:body.entry_title,body:body.entry_body,entry_date:body.chosen_date,event_type:body.chosen_type,repeat_rule:body.chosen_repeat,created_at:now});
                 }
                 if(name==='entries_delete'){
                   assert.equal(body.expected_pair,'qa-pair');
-                  assert.equal(body.entry_id,'qa-own-memory');
-                  mockEntries=[];
+                  assert.ok(mockEntries.some(e=>e.id===body.entry_id&&e.mine));
+                  mockEntries=mockEntries.filter(e=>e.id!==body.entry_id);
                 }
                 if(name==='entries_list'){fixtures.entries_list.push(...mockEntries);if(incomingMemory)fixtures.entries_list.push({id:'qa-incoming-memory',kind:'memory',mine:false,title:'QA incoming memory',body:'QA incoming memory description',entry_date:'2026-12-03',created_at:now});}
                 if(name==='emotional_share_v3'){
@@ -1057,6 +1064,29 @@ jobs:
               await page.locator('[data-day="2026-12-12"]').click();
               assert.equal(await page.locator('.calendar-entry').count(),0);
               console.log('PASS read-only calendar event recurrence and task display (mock)',width);
+              await page.locator('#entry-event-title').fill('QA own calendar event');
+              await page.locator('#entry-event-body').fill('QA event description');
+              await page.locator('#entry-event-type').selectOption('1');
+              await page.locator('#entry-event-repeat').selectOption('weekly');
+              await page.locator('form[data-form="entryAdd"][data-kind="event"] button').click();
+              const ownEvent=page.locator('.calendar-entry').filter({hasText:'QA own calendar event'});
+              await ownEvent.waitFor();
+              await page.reload();
+              await ownEvent.waitFor();
+              await page.locator('[data-day="2026-12-19"]').click();
+              await ownEvent.waitFor();
+              assert.equal(await ownEvent.locator('[data-action="entryDelete"]').count(),1);
+              console.log('PASS calendar event creation recurrence and reload (mock)',width);
+              page.once('dialog',d=>d.accept());
+              await ownEvent.locator('[data-action="entryDelete"]').click();
+              await ownEvent.waitFor({state:'detached'});
+              await page.locator('[data-day="2026-12-12"]').click();
+              assert.equal(await ownEvent.count(),0);
+              await page.reload();
+              await page.locator('#couple-calendar').waitFor();
+              assert.equal(await ownEvent.count(),0);
+              console.log('PASS calendar event deletion removes recurring occurrences (mock)',width);
+
               await page.unroute('**/rest/v1/rpc/between_us_*');
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.getByText('QA private account A',{exact:true}).waitFor();
