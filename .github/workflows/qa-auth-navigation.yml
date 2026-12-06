@@ -368,6 +368,7 @@ jobs:
               await ownNote.waitFor({state:'detached'});
               await page.getByText('QA partner message',{exact:true}).waitFor();
               console.log('PASS shared message creation, persistence and deletion (mock)',width);
+              const syncStarted=Date.now();
               incomingFixture=true;
               await page.getByText('QA incoming synchronization',{exact:true}).waitFor({timeout:20000});
               assert.equal(await page.getByText('QA incoming synchronization',{exact:true}).count(),1);
@@ -375,6 +376,7 @@ jobs:
               await page.getByText('QA incoming synchronization',{exact:true}).waitFor({state:'detached',timeout:20000});
               await page.getByText('QA partner message',{exact:true}).waitFor();
               console.log('PASS automatic incoming shared message refresh (mock)',width);
+              console.log('PERF sync '+JSON.stringify({width,roundTripMs:Date.now()-syncStarted}));
               await page.locator('[data-action="spaceTab"][data-tab="tasks"]').click();
               await page.locator('#task-title').fill('QA own task');
               await page.locator('form[data-form="taskPropose"] button').click();
@@ -695,6 +697,22 @@ jobs:
               assert.equal(catalogue.validKeys,true);
               assert.equal(catalogue.validZones,true);
               console.log('PASS real catalogue loading country region locality and zones',width);
+              const locationPerf=await page.evaluate(async()=>{
+                const started=performance.now();
+                const countries=locCountryRows(await catalogueRead('countries.json.gz'));
+                const country=countries.find(c=>c.key==='IL');
+                const regions=locRegionRows(await catalogueRead(country.region_path));
+                const rows=[];
+                for(const region of regions)rows.push(...locCityRows(await catalogueRead(region.path),region));
+                const loadedMs=performance.now()-started;
+                const searchStart=performance.now();
+                for(let i=0;i<30;i++)locMatches(rows,'Jerusalem','city',50);
+                return {loadedMs,searchMs:(performance.now()-searchStart)/30,rows:rows.length};
+              });
+              assert.ok(locationPerf.rows>0);
+              console.log('PERF catalogue '+JSON.stringify({width,...locationPerf}));
+              console.log('PASS catalogue performance sampling',width);
+
               mockClockMode='manual';mockClockZone='America/New_York';
               await page.goto('http://localhost:8765/account.html');
               await page.locator('form[data-form="pairClock"]').waitFor();
@@ -938,5 +956,22 @@ jobs:
               assert.deepEqual(errors,[]);
               await ctx.close();
             }
+            const swCtx=await browser.newContext({serviceWorkers:'allow'});
+            try{
+              const swPage=await swCtx.newPage();
+              await swPage.route('**/auth/v1/**',r=>r.abort());
+              await swPage.goto('http://localhost:8765/account.html');
+              const cacheResult=await swPage.evaluate(async()=>{
+                const registration=await navigator.serviceWorker.register('/sw.js');
+                await navigator.serviceWorker.ready;
+                const keys=await caches.keys();
+                const cache=await caches.open('between-us-shell-0.10.5');
+                return {keys,assets:(await cache.keys()).map(r=>new URL(r.url).pathname)};
+              });
+              assert.ok(cacheResult.keys.includes('between-us-shell-0.10.5'));
+              assert.ok(cacheResult.assets.includes('/index.html'));
+              assert.ok(!cacheResult.assets.includes('/account.html'));
+              console.log('PASS active service worker shell installation and private page exclusion');
+            }finally{await swCtx.close();}
           } finally {await browser.close();}
           JS
