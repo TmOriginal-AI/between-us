@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.6
+- Parallelize four independent polling reads with a valid session; retain sequential fallback near expiry.
+- Guard results against session or pair changes and offline state.
+- Run 118 verified overlapping mock reads; real backend acceptance pending.
+
 ## 0.10.5
 - Refined multilingual interface and couple task wording.
 - Preserve textarea drafts during language changes.
