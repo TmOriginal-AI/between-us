@@ -517,6 +517,25 @@ jobs:
               });
               assert.deepEqual(hiddenGuard,{calls:0,idle:true});
               console.log('PASS hidden document suppresses forced polling (mock)',width);
+              const authGate=await page.evaluate(async()=>{
+                const originalSession=session;
+                const originalMode=mode;
+                const original=getDaily;
+                let calls=0;
+                getDaily=async(...args)=>{calls++;return original(...args);};
+                try{
+                  session=null;
+                  await pollShared(true);
+                  const noSession=calls===0&&pollTask===null;
+                  session=originalSession;
+                  mode='login';
+                  await pollShared(true);
+                  return {noSession,loginMode:calls===0&&pollTask===null};
+                }finally{session=originalSession;mode=originalMode;getDaily=original;}
+              });
+              assert.deepEqual(authGate,{noSession:true,loginMode:true});
+              console.log('PASS polling blocked without session or in login mode (mock)',width);
+
 
 
 
