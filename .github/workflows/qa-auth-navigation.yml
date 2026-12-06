@@ -1137,6 +1137,51 @@ jobs:
               assert.equal(await page.locator('nav.app-nav:visible').count(),0);
               console.log('PASS rejected refresh relocks app (mock)',width);
               await login();
+              await page.goto('http://localhost:8765/account.html?view=password');
+              await page.locator('form[data-form="changePassword"]').waitFor();
+              const savePassword=page.locator('#change-password-save');
+              await page.locator('#current-password').fill('ValidTest123!');
+              await page.locator('#password').fill('NewValid456!');
+              await page.locator('#confirm-password').fill('Mismatch456!');
+              assert.equal(await savePassword.isEnabled(),false);
+              await page.locator('#confirm-password').fill('NewValid456!');
+              assert.equal(await savePassword.isEnabled(),true);
+              console.log('PASS password change confirmation validation (mock)',width);
+              const passwordCalls=[];
+              const passwordRoute=async r=>{
+                const body=r.request().postDataJSON();
+                assert.equal(body.password,'ValidTest123!');
+                passwordCalls.push('verify');
+                await r.fulfill({status:200,json:{access_token:'qa-verified-token',user:{id:uid}}});
+              };
+              const updateRoute=async r=>{
+                if(r.request().method()!=='PUT'){await r.fallback();return;}
+                assert.equal(r.request().headers().authorization,'Bearer qa-verified-token');
+                assert.deepEqual(r.request().postDataJSON(),{password:'NewValid456!',current_password:'ValidTest123!'});
+                passwordCalls.push('update');
+                await r.fulfill({status:200,json:{id:uid}});
+              };
+              const globalLogout=async r=>{
+                assert.equal(r.request().headers().authorization,'Bearer qa-verified-token');
+                passwordCalls.push('globalLogout');
+                await r.fulfill({status:200,json:{}});
+              };
+              await page.route('**/auth/v1/token?grant_type=password',passwordRoute);
+              await page.route('**/auth/v1/user',updateRoute);
+              await page.route('**/auth/v1/logout?scope=global',globalLogout);
+              try{
+                await savePassword.click();
+                await page.locator('form[data-form="login"]').waitFor();
+                assert.deepEqual(passwordCalls,['verify','update','globalLogout']);
+                assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),sessionKey),null);
+                console.log('PASS password change reauthentication update and global logout (mock)',width);
+              }finally{
+                await page.unroute('**/auth/v1/token?grant_type=password',passwordRoute);
+                await page.unroute('**/auth/v1/user',updateRoute);
+                await page.unroute('**/auth/v1/logout?scope=global',globalLogout);
+              }
+              await login();
+
               await page.route('**/auth/v1/user',async r=>{
                 await new Promise(resolve=>setTimeout(resolve,14000));
                 await r.abort().catch(()=>{});
