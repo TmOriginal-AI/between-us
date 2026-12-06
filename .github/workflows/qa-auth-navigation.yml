@@ -984,6 +984,15 @@ jobs:
               const swPage=await swCtx.newPage();
               await swPage.route('**/auth/v1/**',r=>r.abort());
               await swPage.goto('http://localhost:8765/account.html');
+              await swPage.evaluate(async()=>{
+                await caches.open('between-us-shell-qa-obsolete');
+                await caches.open('qa-unrelated-cache');
+              });
+              await swPage.evaluate(async()=>{
+                const existing=await navigator.serviceWorker.getRegistration();
+                if(existing)await existing.unregister();
+              });
+              await swPage.reload();
               const cacheResult=await swPage.evaluate(async()=>{
                 const registration=await navigator.serviceWorker.register('/sw.js');
                 await navigator.serviceWorker.ready;
@@ -995,6 +1004,21 @@ jobs:
               assert.ok(cacheResult.assets.includes('/index.html'));
               assert.ok(!cacheResult.assets.includes('/account.html'));
               console.log('PASS active service worker shell installation and private page exclusion');
+              await swPage.waitForFunction(async()=>!(await caches.keys()).includes('between-us-shell-qa-obsolete'));
+              assert.ok((await swPage.evaluate(()=>caches.keys())).includes('qa-unrelated-cache'));
+              console.log('PASS obsolete shell cache cleanup preserves unrelated cache');
+              await swPage.waitForFunction(()=>!!navigator.serviceWorker.controller);
+              await swCtx.setOffline(true);
+              try{
+                const privateResponse=await swPage.goto('http://localhost:8765/account.html?view=space');
+                assert.equal(privateResponse.status(),503);
+                assert.match(await swPage.locator('body').innerText(),/requires an internet connection/);
+                console.log('PASS offline private account navigation fails closed');
+              }finally{await swCtx.setOffline(false);}
+              await swPage.goto('http://localhost:8765/account.html');
+              await swPage.locator('form[data-form="login"]').waitFor();
+              console.log('PASS active service worker online recovery');
+
             }finally{await swCtx.close();}
           } finally {await browser.close();}
           JS
