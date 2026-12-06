@@ -438,6 +438,41 @@ jobs:
               });
               assert.deepEqual(pairGuard,{exercised:true,sharedUnchanged:true,pairPreserved:true});
               console.log('PASS in-flight polling discards results after pair identity change (mock)',width);
+              await page.waitForFunction(()=>!pollTask&&!busy);
+              const fallback=await page.evaluate(async()=>{
+                const originalSession=session;
+                const originals=[getDaily,getEmotion,getTasks,getEntries];
+                let active=0,peak=0,calls=0;
+                const wrap=fn=>async(...args)=>{
+                  active++;calls++;peak=Math.max(peak,active);
+                  try{await new Promise(r=>setTimeout(r,30));return await fn(...args);}
+                  finally{active--;}
+                };
+                session={...session,expires_at:Date.now()+75000};
+                [getDaily,getEmotion,getTasks,getEntries]=originals.map(wrap);
+                try{await pollShared(true);return {peak,calls};}
+                finally{[getDaily,getEmotion,getTasks,getEntries]=originals;session=originalSession;}
+              });
+              assert.deepEqual(fallback,{peak:1,calls:4});
+              console.log('PASS near-expiry polling uses sequential read fallback (mock)',width);
+              await page.waitForFunction(()=>!pollTask&&!busy);
+              const offlineGuard=await page.evaluate(async()=>{
+                const original=getDaily;
+                const descriptor=Object.getOwnPropertyDescriptor(navigator,'onLine');
+                const originalShared=shared;
+                let exercised=false;
+                getDaily=async(...args)=>{
+                  const result=await original(...args);
+                  Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+                  exercised=true;
+                  return result;
+                };
+                try{await pollShared(true);return {exercised,sharedUnchanged:shared===originalShared};}
+                finally{getDaily=original;if(descriptor)Object.defineProperty(navigator,'onLine',descriptor);else delete navigator.onLine;}
+              });
+              assert.deepEqual(offlineGuard,{exercised:true,sharedUnchanged:true});
+              console.log('PASS in-flight polling discards results when offline (mock)',width);
+
 
 
               await page.locator('[data-action="spaceTab"][data-tab="tasks"]').click();
