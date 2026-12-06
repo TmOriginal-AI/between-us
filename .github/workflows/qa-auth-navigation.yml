@@ -850,8 +850,8 @@ jobs:
               console.log('PERF baseline '+JSON.stringify({width,samples:perfSamples}));
               console.log('PASS repeated mock navigation stability and performance baseline',width);
               const cacheSource=await (await page.request.get('http://localhost:8765/sw.js')).text();
-              assert.ok(cacheSource.includes("between-us-shell-0.10.5"));
-              assert.ok(!cacheSource.includes("between-us-shell-0.10.4"));
+              assert.ok(cacheSource.includes("between-us-shell-0.10.6"));
+              assert.ok(!cacheSource.includes("between-us-shell-0.10.5"));
               console.log('PASS static service worker cache version consistency',width);
               const stressSamples=[];
               for(let cycle=0;cycle<12;cycle++){
@@ -988,10 +988,10 @@ jobs:
                 const registration=await navigator.serviceWorker.register('/sw.js');
                 await navigator.serviceWorker.ready;
                 const keys=await caches.keys();
-                const cache=await caches.open('between-us-shell-0.10.5');
+                const cache=await caches.open('between-us-shell-0.10.6');
                 return {keys,assets:(await cache.keys()).map(r=>new URL(r.url).pathname)};
               });
-              assert.ok(cacheResult.keys.includes('between-us-shell-0.10.5'));
+              assert.ok(cacheResult.keys.includes('between-us-shell-0.10.6'));
               assert.ok(cacheResult.assets.includes('/index.html'));
               assert.ok(!cacheResult.assets.includes('/account.html'));
               console.log('PASS active service worker shell installation and private page exclusion');
