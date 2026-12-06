@@ -399,6 +399,46 @@ jobs:
               assert.ok(Math.max(...batch.map(v=>v.start))<Math.min(...batch.map(v=>v.end)),'four reads must overlap');
               console.log('PERF delayed parallel reads '+JSON.stringify({width,span,serialSum,requests:batch.length}));
               console.log('PASS delayed polling read concurrency and expected pair scope',width);
+              await page.waitForFunction(()=>!pollTask&&!busy);
+              const guardResult=await page.evaluate(async()=>{
+                const original=getDaily;
+                const originalSession=session;
+                const originalPair=pair;
+                const originalShared=shared;
+                let exercised=false;
+                getDaily=async(...args)=>{
+                  const result=await original(...args);
+                  session={...originalSession};
+                  exercised=true;
+                  return result;
+                };
+                try{
+                  await pollShared(true);
+                  return {exercised,sharedUnchanged:shared===originalShared,pairUnchanged:pair===originalPair};
+                }finally{getDaily=original;session=originalSession;}
+              });
+              assert.deepEqual(guardResult,{exercised:true,sharedUnchanged:true,pairUnchanged:true});
+              console.log('PASS in-flight polling discards results after session identity change (mock)',width);
+              await page.waitForFunction(()=>!pollTask&&!busy);
+              const pairGuard=await page.evaluate(async()=>{
+                const original=getDaily;
+                const originalPair=pair;
+                const originalShared=shared;
+                let exercised=false;
+                getDaily=async(...args)=>{
+                  const result=await original(...args);
+                  pair={...originalPair,pair_id:'qa-guard-other-pair'};
+                  exercised=true;
+                  return result;
+                };
+                try{
+                  await pollShared(true);
+                  return {exercised,sharedUnchanged:shared===originalShared,pairPreserved:pair.pair_id==='qa-guard-other-pair'};
+                }finally{getDaily=original;pair=originalPair;}
+              });
+              assert.deepEqual(pairGuard,{exercised:true,sharedUnchanged:true,pairPreserved:true});
+              console.log('PASS in-flight polling discards results after pair identity change (mock)',width);
+
 
               await page.locator('[data-action="spaceTab"][data-tab="tasks"]').click();
               await page.locator('#task-title').fill('QA own task');
