@@ -1,5 +1,5 @@
 # BETWEEN US | Project status and handoff
-Updated: 2026-12-06. Application version: 0.10.5.
+Updated: 2026-12-06. Application version: 0.10.6.
 Repository: https://github.com/TmOriginal-AI/between-us
 Live app: https://tmoriginal-ai.github.io/between-us/
 QA: https://github.com/TmOriginal-AI/between-us/actions
@@ -17,7 +17,7 @@ Update this file only at QA run numbers divisible by five. Chat capacity cannot 
 6. Location/time: 12/12 initial mock groups passed; real checks remain open.
 7. UI/languages: 12/12 groups have initial coverage; native-speaker and actual device acceptance pending.
 8. Performance/stability: 9/9 initial groups covered; production latency, long-duration memory and offline upgrade acceptance pending.
-9. Regression: next phase; comprehensive pass pending.
+9. Regression: in progress; run 125 passed 136 mock browser PASS markers. Actual backend and device acceptance remain open.
 10. Acceptance: pending.
 
 ## Latest verified QA
@@ -154,3 +154,10 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 114: https://github.com/TmOriginal-AI/between-us/actions/runs/47614253761 — 128 PASS; 24 navigation cycles and connectivity recovery with service workers blocked. Heap samples stable within each short run; not proof against leaks.
 - Run 115: https://github.com/TmOriginal-AI/between-us/actions/runs/47614819244 — 131 PASS; mock sync add/remove round trip about 10.11 s, warm Israel catalogue 6416 rows, load 5.4–6.7 ms, search 31.22–31.43 ms. Active Chromium service worker installed shell and excluded account.html from tested cache. Offline upgrade and actual device/backend acceptance pending.
 - Next: inspect polling cadence and cost before any change; phase 9 consolidated regression. No paid services or real account changes. Next documentation checkpoint 120.
+
+## Checkpoint 125 (includes deferred checkpoint 120)
+- Run 118: https://github.com/TmOriginal-AI/between-us/actions/runs/47629934606 - 133 PASS; four overlapping pair-scoped mock reads, 351–352 ms versus summed 1401–1405 ms.
+- Release 0.10.6 updated application footer, shell cache, QA expectations and changelog across runs 119–123. Individual intermediate outcomes not verified here. Run 123: https://github.com/TmOriginal-AI/between-us/actions/runs/47634006226 - 133 PASS.
+- Run 124: https://github.com/TmOriginal-AI/between-us/actions/runs/47638384894 - 136 PASS; obsolete shell cache cleanup, unrelated cache preservation, offline private navigation blocked and online recovery.
+- Run 125: https://github.com/TmOriginal-AI/between-us/actions/runs/47653315503 - 136 PASS; checkout and setup-node upgraded to v5, Node 20 action warning absent; internal punycode deprecation warning remains. Test runtime Node 22 unchanged.
+- Phase 9 ongoing. Production deployment, real backend authorization, physical devices, calendar writes and other deferred acceptance checks remain unverified. No paid tier changes. Next documentation checkpoint 130.
