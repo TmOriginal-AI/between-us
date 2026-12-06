@@ -490,6 +490,34 @@ jobs:
               await page.evaluate(()=>pollShared(true));
               assert.equal(await page.evaluate(()=>Array.isArray(coupleTasks)&&coupleTasks.some(t=>t.title==='QA partner task')),true);
               console.log('PASS polling restores task data after temporary failure (mock)',width);
+              await page.waitForFunction(()=>!pollTask&&!busy);
+              const singleFlight=await page.evaluate(async()=>{
+                const original=getDaily;
+                let calls=0;
+                getDaily=async(...args)=>{
+                  calls++;
+                  await new Promise(r=>setTimeout(r,100));
+                  return original(...args);
+                };
+                try{
+                  await Promise.all([pollShared(true),pollShared(true),pollShared(true)]);
+                  return {calls,idle:pollTask===null};
+                }finally{getDaily=original;}
+              });
+              assert.deepEqual(singleFlight,{calls:1,idle:true});
+              console.log('PASS overlapping polling triggers share one active cycle (mock)',width);
+              const hiddenGuard=await page.evaluate(async()=>{
+                const original=getDaily;
+                const descriptor=Object.getOwnPropertyDescriptor(document,'visibilityState');
+                let calls=0;
+                getDaily=async(...args)=>{calls++;return original(...args);};
+                Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});
+                try{await pollShared(true);return {calls,idle:pollTask===null};}
+                finally{getDaily=original;if(descriptor)Object.defineProperty(document,'visibilityState',descriptor);else delete document.visibilityState;}
+              });
+              assert.deepEqual(hiddenGuard,{calls:0,idle:true});
+              console.log('PASS hidden document suppresses forced polling (mock)',width);
+
 
 
 
