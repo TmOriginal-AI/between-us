@@ -1,5 +1,5 @@
 # BETWEEN US | Project status and handoff
-Updated: 2026-12-05. Application version: 0.10.4.
+Updated: 2026-12-06. Application version: 0.10.5.
 Repository: https://github.com/TmOriginal-AI/between-us
 Live app: https://tmoriginal-ai.github.io/between-us/
 QA: https://github.com/TmOriginal-AI/between-us/actions
@@ -15,9 +15,9 @@ Update this file only at QA run numbers divisible by five. Chat capacity cannot 
 4. Functionality: mock coverage substantially completed; calendar event creation and deletion remain open.
 5. Couple synchronization: all nine planned mock groups passed; actual backend synchronization and cross-pair isolation remain open.
 6. Location/time: 12/12 initial mock groups passed; real checks remain open.
-7. UI/languages: in progress; 4/12 groups have initial automated coverage, language quality review ongoing.
-8. Performance/stability: pending.
-9. Regression: pending final comprehensive pass.
+7. UI/languages: 12/12 groups have initial coverage; native-speaker and actual device acceptance pending.
+8. Performance/stability: 9/9 initial groups covered; production latency, long-duration memory and offline upgrade acceptance pending.
+9. Regression: next phase; comprehensive pass pending.
 10. Acceptance: pending.
 
 ## Latest verified QA
@@ -146,3 +146,11 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 105: https://github.com/TmOriginal-AI/between-us/actions/runs/47564361510; 118 PASS markers verified in logs, including internal eight-language switching, persistence, direction, calendar draft and selected viewport checks at 390 and 1280 px.
 - Initial coverage: 7/12 groups (58.3%): 7.1, 7.3, 7.4, 7.5, 7.7, 7.8, 7.12. Remaining: linguistic quality, broader draft coverage, visual consistency, accessibility and overflow. Real devices and backend acceptance remain deferred. Deployment 167 not independently verified.
 - Version 0.10.4; next regular checkpoint run 110. Group remaining checks where feasible; do not claim exhaustive linguistic or accessibility validation from automated checks.
+
+## Checkpoint 115 (2026-12-06)
+- Version 0.10.5 saved in index.html, account.html and sw.js; CHANGELOG.md created. Deployment not independently verified.
+- Run 112: https://github.com/TmOriginal-AI/between-us/actions/runs/47610775137 — 120 PASS.
+- Run 113: https://github.com/TmOriginal-AI/between-us/actions/runs/47611588368 — 124 PASS; local mock navigation 73–79 ms.
+- Run 114: https://github.com/TmOriginal-AI/between-us/actions/runs/47614253761 — 128 PASS; 24 navigation cycles and connectivity recovery with service workers blocked. Heap samples stable within each short run; not proof against leaks.
+- Run 115: https://github.com/TmOriginal-AI/between-us/actions/runs/47614819244 — 131 PASS; mock sync add/remove round trip about 10.11 s, warm Israel catalogue 6416 rows, load 5.4–6.7 ms, search 31.22–31.43 ms. Active Chromium service worker installed shell and excluded account.html from tested cache. Offline upgrade and actual device/backend acceptance pending.
+- Next: inspect polling cadence and cost before any change; phase 9 consolidated regression. No paid services or real account changes. Next documentation checkpoint 120.
