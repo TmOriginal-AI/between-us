@@ -180,3 +180,9 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 134: https://github.com/TmOriginal-AI/between-us/actions/runs/47699904517 - 162 PASS; synthetic password confirmation, reauthentication, update, global logout request, local session cleanup and subsequent login. Previous mock password change gap resolved. No real password changed.
 - Run 135: documentation-triggered consolidated regression, outcome pending. If successful, planned phase 9 mock regression is complete and phase 10 acceptance can begin. Version remains 0.10.6; no application code changes in this checkpoint.
 - Acceptance still requires actual account lifecycle, backend authorization and cross-pair isolation, real synchronization and calendar/password writes, physical device and offline upgrade checks, production deployment verification and outstanding language/accessibility/performance validation. No claim of production readiness or complete security. Stay on free tier; no real account mutations without user participation. Next regular documentation checkpoint 140.
+
+## Checkpoint 140 (prepared before QA run 140)
+- Phase 10 acceptance in progress; nine-item corrective package, target version 0.10.7. Current version 0.10.6 pending package completion.
+- Runs 136, 137 and 138 successful: RTL task count, French connection wording, local location validation feedback. Focused acceptance pending.
+- Run 139: https://github.com/TmOriginal-AI/between-us/actions/runs/47847573089 - success; mocked partner name polling and message draft preservation at 390 and 1280 px. Real two-account acceptance pending.
+- Run 140: consistent accessible account header icon on both page shells; duplicate account links removed, existing eight-language labels reused. Outcome pending. Five of nine fixes implemented subject to QA. Next: explanatory tab descriptions; next checkpoint 145.

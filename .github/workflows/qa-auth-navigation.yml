@@ -248,9 +248,9 @@ jobs:
               await page.getByText('QA private account A',{exact:true}).waitFor();
               console.log('PASS settings nickname trimming, length limit and existing action preservation (mock)',width);
               await page.goto('http://localhost:8765/account.html?view=space');
-              await page.locator('.space-account-link').waitFor();
+              await page.locator('#account-header-link:visible').waitFor();
               assert.equal(await page.locator('.space-tabs').count(),0);
-              await page.locator('.space-account-link').click();
+              await page.locator('#account-header-link').click();
               await page.waitForURL(/account\.html$/);
               await page.locator('nav.app-nav:visible').waitFor();
               console.log('PASS unpaired shared space access and account link (mock)',width);
@@ -788,6 +788,8 @@ jobs:
                   return {x:b.x,y:b.y,width:b.width,afterHeader:b.top>=h.bottom,display:style.display,icon:[svg.width,svg.height,svg.strokeWidth],fixed,unique:document.querySelectorAll('#home-clock-time').length===1&&document.querySelectorAll('#home-clock-date').length===1,live:time.textContent===homeClockValues().time&&date.textContent===homeClockValues().date};
                 });
               };
+              const auditAccountIcon=async()=>{const icon=page.locator('header #account-header-link');assert.equal(await icon.count(),1);assert.equal(await icon.isVisible(),true);assert.equal(await icon.getAttribute('href'),'account.html');assert.ok((await icon.getAttribute('aria-label')).trim());assert.equal(await icon.locator('svg').count(),1);const bounds=await icon.boundingBox();assert.ok(bounds.width>=44&&bounds.height>=44);assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width);return bounds;};
+              const accountIcon=await auditAccountIcon();
               const accountClock=await readClock();
               assert.equal(accountClock.unique,true);
               assert.equal(accountClock.live,true);
@@ -796,6 +798,8 @@ jobs:
                 await page.goto('http://localhost:8765/'+target);
                 await page.locator('nav.app-nav').waitFor();
                 const current=await readClock();
+                const currentIcon=await auditAccountIcon();
+                assert.ok(Math.abs(currentIcon.y-accountIcon.y)<=2);
                 assert.equal(current.unique,true);
                 assert.equal(current.live,true);
                 assert.equal(current.afterHeader,true);
@@ -809,6 +813,7 @@ jobs:
               await page.goto('http://localhost:8765/account.html?view=space');
               await page.locator('#emotional-space').waitFor();
               console.log('PASS clock date and header layout consistency across screens',width);
+              console.log('PASS consistent accessible account header icon across screens',width);
               const locationSearch=await page.evaluate(()=>{
                 const rows=[
                   {key:'1',name:'New York',search:['NYC'],priority:10},
@@ -980,6 +985,7 @@ jobs:
                   assert.equal(audit.navNamed,true);
                   assert.equal(audit.langNamed,true);
                   assert.equal(audit.headerInside,true);
+                  await auditAccountIcon();
                   assert.equal(audit.emptyButtons,0,locale+' '+view+' unnamed buttons');
                   for(const field of await page.locator('#app textarea:visible').all()){
                     const id=await field.getAttribute('id');
