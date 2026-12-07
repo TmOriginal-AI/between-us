@@ -186,3 +186,9 @@ Read this file and current repository code. Verify latest QA run before making c
 - Runs 136, 137 and 138 successful: RTL task count, French connection wording, local location validation feedback. Focused acceptance pending.
 - Run 139: https://github.com/TmOriginal-AI/between-us/actions/runs/47847573089 - success; mocked partner name polling and message draft preservation at 390 and 1280 px. Real two-account acceptance pending.
 - Run 140: consistent accessible account header icon on both page shells; duplicate account links removed, existing eight-language labels reused. Outcome pending. Five of nine fixes implemented subject to QA. Next: explanatory tab descriptions; next checkpoint 145.
+
+## Checkpoint 145 (prepared before QA run 145)
+- Run 140: 166 PASS; run 141: 168 PASS, localized section descriptions. Run 142 failed due to ambiguous QA submit selector. Run 143: 170 PASS, localized date controls and leap day. Run 144: 172 PASS, mock account language persistence and independent metadata. No browser QA warnings in successful runs.
+- Corrective package: 8/9 implemented; item 9 in progress. Applied additive personal-records schema in Supabase; RLS enabled and forced, owner-only policies, anonymous access and direct authenticated DELETE denied, revisions and tombstones protected. Table verified empty; no existing personal data uploaded or modified. SQL snapshot retained in repository. Actual role isolation tests and client synchronization still pending.
+- Security advisor: seven informational private-schema RLS/no-policy findings and existing leaked-password-protection warning; no new personal-table finding. No paid service changes.
+- Run 145: documentation/schema checkpoint regression; outcome pending. Next: test owner isolation and develop client merge/outbox with conflict handling before enabling upload. Version remains 0.10.6; next regular checkpoint 150.
