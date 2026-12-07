@@ -109,7 +109,7 @@ jobs:
               }
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.locator('#action').fill('QA private account A');
-              await page.locator('form:has(#action) button').click();
+              await page.locator('form:has(#action) button:not([type="button"])').click();
               await page.getByText('QA private account A',{exact:true}).waitFor();
               await page.locator('nav.app-nav a[href="account.html?view=space"]').click();
               await page.waitForURL(/account\.html\?view=space/);
@@ -136,7 +136,7 @@ jobs:
               await page.locator('#action').waitFor();
               assert.equal(await page.getByText('QA private account A',{exact:true}).count(),0);
               await page.locator('#action').fill('QA private account B');
-              await page.locator('form:has(#action) button').click();
+              await page.locator('form:has(#action) button:not([type="button"])').click();
               await page.getByText('QA private account B',{exact:true}).waitFor();
               await logout();
               uid='qa-user-a';
@@ -157,7 +157,7 @@ jobs:
               await page.locator('[data-date-part="month"]').selectOption('12');
               await page.locator('[data-date-part="day"]').selectOption('20');
               await page.locator('[data-date-action="choose"]').click();
-              await page.locator('form:has(#action) button').click();
+              await page.locator('form:has(#action) button:not([type="button"])').click();
               const disposable=page.locator('.entry').filter({hasText:'QA disposable action'});
               await disposable.waitFor();
               assert.ok(await disposable.locator('small').count());
@@ -168,7 +168,7 @@ jobs:
               await disposable.locator('button.danger').click();
               await disposable.waitFor({state:'detached'});
               await page.locator('#action').fill('   ');
-              await page.locator('form:has(#action) button').click();
+              await page.locator('form:has(#action) button:not([type="button"])').click();
               assert.equal(await page.locator('.entry').count(),1);
               console.log('PASS action completion, due date, validation and deletion (mock)',width);
               await page.goto('http://localhost:8765/index.html?page=journal');
@@ -567,7 +567,7 @@ jobs:
 
               await page.locator('[data-action="spaceTab"][data-tab="tasks"]').click();
               await page.locator('#task-title').fill('QA own task');
-              await page.locator('form[data-form="taskPropose"] button').click();
+              await page.locator('form[data-form="taskPropose"] button:not([type="button"])').click();
               const ownTask=page.locator('.couple-task').filter({hasText:'QA own task'});
               await ownTask.locator('[data-transition="cancel"]').waitFor();
               assert.equal(await ownTask.locator('[data-transition="accept"]').count(),0);
@@ -606,7 +606,7 @@ jobs:
               await page.locator('[data-date-part="day"]').selectOption('20');
               await page.locator('[data-date-action="choose"]').click();
               await page.locator('#entry-memory-body').fill('QA memory description');
-              await page.locator('form[data-kind="memory"] button').click();
+              await page.locator('form[data-kind="memory"] button:not([type="button"])').click();
               const ownMemory=page.locator('.calendar-entry').filter({hasText:'QA own memory'});
               await ownMemory.getByText('QA memory description',{exact:true}).waitFor();
               await page.reload();
@@ -1112,7 +1112,7 @@ jobs:
               await page.locator('#entry-event-body').fill('QA event description');
               await page.locator('#entry-event-type').selectOption('1');
               await page.locator('#entry-event-repeat').selectOption('weekly');
-              await page.locator('form[data-form="entryAdd"][data-kind="event"] button').click();
+              await page.locator('form[data-form="entryAdd"][data-kind="event"] button:not([type="button"])').click();
               const ownEvent=page.locator('.calendar-entry').filter({hasText:'QA own calendar event'});
               await ownEvent.waitFor();
               await page.reload();
