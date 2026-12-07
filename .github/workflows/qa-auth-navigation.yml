@@ -64,9 +64,11 @@ jobs:
               console.log('PASS auth forms and rejected login',width);
               await page.unroute('**/auth/v1/token?grant_type=password');
               let uid='qa-user-a';
+              const mockLanguageByUser={};const languageWrites=[];
               await page.route('**/auth/v1/**',async r=>{
                 const p=new URL(r.request().url()).pathname;
-                const body=p.endsWith('/user')?{id:uid,email:'qa@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false,user_metadata:{}}:p.endsWith('/token')?{access_token:'qa-mock-token',refresh_token:'qa-mock-refresh',expires_in:3600}:{};
+                if(p.endsWith('/user')&&r.request().method()==='PUT'){const data=r.request().postDataJSON()?.data;if(data?.preferred_language){mockLanguageByUser[uid]=data.preferred_language;languageWrites.push({uid,value:data.preferred_language});}}
+                const body=p.endsWith('/user')?{id:uid,email:'qa@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false,user_metadata:mockLanguageByUser[uid]?{preferred_language:mockLanguageByUser[uid]}:{}}:p.endsWith('/token')?{access_token:'qa-mock-token',refresh_token:'qa-mock-refresh',expires_in:3600}:{};
                 await r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(body)});
               });
               await page.route('**/rest/v1/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({paired:false})}));
@@ -953,7 +955,7 @@ jobs:
               await page.locator('#emotional-space').waitFor();
               console.log('PASS eight language translation dictionary completeness',width);
               for(const locale of ['en','he','ar','es','fr','pt','ru','de']){
-                await page.locator('#lang').selectOption(locale);
+                await page.locator('#lang').selectOption(locale); await page.evaluate(()=>accountLanguageWrite);
                 assert.equal(await page.locator('html').getAttribute('lang'),locale);
                 assert.equal(await page.locator('html').getAttribute('dir'),['he','ar'].includes(locale)?'rtl':'ltr');
                 await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
@@ -971,10 +973,10 @@ jobs:
                 const draft=page.locator('#entry-event-body');
                 await draft.fill('QA draft '+locale);
                 const next=locale==='en'?'he':'en';
-                await page.locator('#lang').selectOption(next);
+                await page.locator('#lang').selectOption(next); await page.evaluate(()=>accountLanguageWrite);
                 assert.equal(await draft.inputValue(),'QA draft '+locale);
                 assert.equal(await page.locator('#entry-event-date').inputValue(),'2024-02-29');
-                await page.locator('#lang').selectOption(locale);
+                await page.locator('#lang').selectOption(locale); await page.evaluate(()=>accountLanguageWrite);
                 assert.equal(await draft.inputValue(),'QA draft '+locale);
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
                 assert.ok(await page.locator('nav.app-nav').getAttribute('aria-label'));
@@ -986,11 +988,11 @@ jobs:
                 assert.equal(await page.locator('#lang').inputValue(),locale);
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
               }
-              await page.locator('#lang').selectOption('en');
+              await page.locator('#lang').selectOption('en'); await page.evaluate(()=>accountLanguageWrite);
               console.log('PASS internal eight language switching persistence direction calendar drafts and viewport checks',width);
               console.log('PASS localized date dialog month leap day direction and language persistence',width);
               for(const locale of ['en','he','ar','es','fr','pt','ru','de']){
-                await page.locator('#lang').selectOption(locale);
+                await page.locator('#lang').selectOption(locale); await page.evaluate(()=>accountLanguageWrite);
                 for(const view of ['calendar','space']){
                   await page.goto('http://localhost:8765/account.html?view='+view);
                   await page.locator(view==='calendar'?'#couple-calendar':'#emotional-space').waitFor();
@@ -1012,20 +1014,39 @@ jobs:
                     const id=await field.getAttribute('id');
                     if(!id)continue;
                     await field.fill('QA unsent draft '+id);
-                    await page.locator('#lang').selectOption(locale==='en'?'he':'en');
+                    await page.locator('#lang').selectOption(locale==='en'?'he':'en'); await page.evaluate(()=>accountLanguageWrite);
                     assert.equal(await page.locator('#'+id).inputValue(),'QA unsent draft '+id);
-                    await page.locator('#lang').selectOption(locale);
+                    await page.locator('#lang').selectOption(locale); await page.evaluate(()=>accountLanguageWrite);
                     assert.equal(await page.locator('#'+id).inputValue(),'QA unsent draft '+id);
                     await page.locator('#'+id).fill('');
                   }
                 }
               }
-              await page.locator('#lang').selectOption('en');
+              await page.locator('#lang').selectOption('en'); await page.evaluate(()=>accountLanguageWrite);
               console.log('PASS expanded internal draft accessibility header and overflow checks',width);
-              for(const locale of ['en','he','ar','es','fr','pt','ru','de']){await page.goto('http://localhost:8765/index.html');await page.locator('nav.app-nav:visible').waitFor();await page.locator('#language').selectOption(locale);for(const key of ['home','talk','actions','journal','settings']){await page.evaluate(k=>go(k),key);assert.equal(await page.locator('[data-section-description="'+key+'"]').textContent(),await page.evaluate(k=>sectionDescriptions[lang][k],key));}}
-              await page.locator('#language').selectOption('en');
+              for(const locale of ['en','he','ar','es','fr','pt','ru','de']){await page.goto('http://localhost:8765/index.html');await page.locator('nav.app-nav:visible').waitFor();await page.locator('#language').selectOption(locale); await page.evaluate(()=>languageWrite);for(const key of ['home','talk','actions','journal','settings']){await page.evaluate(k=>go(k),key);assert.equal(await page.locator('[data-section-description="'+key+'"]').textContent(),await page.evaluate(k=>sectionDescriptions[lang][k],key));}}
+              await page.locator('#language').selectOption('en'); await page.evaluate(()=>languageWrite);
               await page.goto('http://localhost:8765/account.html?view=space');await page.locator('#emotional-space').waitFor();
               console.log('PASS multilingual personal and shared section descriptions',width);
+              const otherPreference=mockLanguageByUser['qa-user-b'];
+              await page.locator('#lang').selectOption('de');
+              await page.evaluate(()=>accountLanguageWrite);
+              assert.equal(mockLanguageByUser[uid],'de');
+              await page.evaluate(()=>localStorage.setItem('between-us-language-v1','he'));
+              await page.goto('http://localhost:8765/index.html');
+              await page.locator('nav.app-nav:visible').waitFor();
+              assert.equal(await page.locator('#language').inputValue(),'de');
+              await page.locator('#language').selectOption('fr');
+              await page.evaluate(()=>languageWrite);
+              assert.equal(mockLanguageByUser[uid],'fr');
+              assert.equal(mockLanguageByUser['qa-user-b'],otherPreference);
+              assert.ok(languageWrites.some(w=>w.uid===uid&&w.value==='fr'));
+              await page.locator('#language').selectOption('en');
+              await page.evaluate(()=>languageWrite);
+              await page.goto('http://localhost:8765/account.html?view=space');
+              await page.locator('#emotional-space').waitFor();
+              assert.equal(await page.locator('#lang').inputValue(),'en');
+              console.log('PASS account language preference persistence and separate mock user metadata',width);
               // Phase 8 baseline: local mocked navigation, not production latency.
               const perfSamples=[];
               for(let cycle=0;cycle<3;cycle++){
