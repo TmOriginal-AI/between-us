@@ -258,6 +258,7 @@ jobs:
               await page.getByText('QA private account A',{exact:true}).waitFor();
               let mockNotes=[];
               let alternatePair=false;
+              let mockPartnerName='QA B';
               let mockClockMode='auto',mockClockZone='UTC',mockCoupleZone='Asia/Jerusalem';
               let incomingFixture=false;
               let mockTasks=[];
@@ -280,7 +281,7 @@ jobs:
                 }
                 const now=new Date().toISOString();
                 const fixtures={
-                  pair_status_v2:{paired:true,pair_id:'qa-pair',my_name:'QA A',partner_name:'QA B',personal_mode:mockClockMode,personal_zone:mockClockZone,couple_zone:mockCoupleZone},
+                  pair_status_v2:{paired:true,pair_id:'qa-pair',my_name:'QA A',partner_name:mockPartnerName,personal_mode:mockClockMode,personal_zone:mockClockZone,couple_zone:mockCoupleZone},
                   shared_list:[{id:'qa-note',mine:false,body:'QA partner message',created_at:now}],
                   daily_status_v2:{day:'2026-12-04',question:0,mine:mockDaily,revealed:mockDaily!==null&&partnerDailyReady,partner:mockDaily!==null&&partnerDailyReady?'QA partner daily answer':null},
                   emotional_status_v3:{day:'2026-12-04',mine:mockEmotion,mine_stored:!!mockEmotion,partner:partnerEmotionVisible?{mood:1,needs:[2],relationship:[0],updated_at:now}:null},
@@ -391,6 +392,18 @@ jobs:
               await page.getByText('QA incoming synchronization',{exact:true}).waitFor({state:'detached',timeout:20000});
               await page.getByText('QA partner message',{exact:true}).waitFor();
               console.log('PASS automatic incoming shared message refresh (mock)',width);
+              await page.locator('#shared-body').fill('QA unsent rename draft');
+              const originalLanguage=await page.locator('html').getAttribute('lang');
+              mockPartnerName='QA renamed partner';
+              await page.evaluate(()=>{lastPairCheck=0});
+              await page.locator('.shared-note b').filter({hasText:'QA renamed partner'}).waitFor({timeout:20000});
+              assert.equal(await page.locator('#shared-body').inputValue(),'QA unsent rename draft');
+              assert.equal(await page.locator('html').getAttribute('lang'),originalLanguage);
+              mockPartnerName='QA B';
+              await page.evaluate(()=>{lastPairCheck=0});
+              await page.locator('.shared-note b').filter({hasText:'QA B'}).waitFor({timeout:20000});
+              await page.locator('#shared-body').fill('');
+              console.log('PASS automatic partner name update and draft preservation (mock)',width);
               console.log('PERF sync '+JSON.stringify({width,roundTripMs:Date.now()-syncStarted}));
               await page.waitForFunction(()=>!pollTask&&!busy&&session&&session.expires_at>Date.now()+90000);
               readWindows=[];delayedReads=true;
