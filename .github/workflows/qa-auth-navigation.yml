@@ -987,6 +987,8 @@ jobs:
                   assert.equal(audit.headerInside,true);
                   await auditAccountIcon();
                   assert.equal(audit.emptyButtons,0,locale+' '+view+' unnamed buttons');
+                  for(const key of (view==='calendar'?['calendar']:['space','emotion','daily'])){const p=page.locator('[data-section-description="'+key+'"]');assert.equal(await p.count(),1);assert.equal(await p.textContent(),await page.evaluate(k=>sectionDescriptions[lang][k],key));}
+                  if(view==='space'){for(const key of ['tasks','memories','messages']){await page.locator('[data-action="spaceTab"][data-tab="'+key+'"]').click();assert.equal(await page.locator('[data-section-description="'+key+'"]').textContent(),await page.evaluate(k=>sectionDescriptions[lang][k],key));}await page.locator('[data-action="spaceTab"][data-tab="emotion"]').click();}
                   for(const field of await page.locator('#app textarea:visible').all()){
                     const id=await field.getAttribute('id');
                     if(!id)continue;
@@ -1001,6 +1003,10 @@ jobs:
               }
               await page.locator('#lang').selectOption('en');
               console.log('PASS expanded internal draft accessibility header and overflow checks',width);
+              for(const locale of ['en','he','ar','es','fr','pt','ru','de']){await page.goto('http://localhost:8765/index.html');await page.locator('nav.app-nav:visible').waitFor();await page.locator('#language').selectOption(locale);for(const key of ['home','talk','actions','journal','settings']){await page.evaluate(k=>go(k),key);assert.equal(await page.locator('[data-section-description="'+key+'"]').textContent(),await page.evaluate(k=>sectionDescriptions[lang][k],key));}}
+              await page.locator('#language').selectOption('en');
+              await page.goto('http://localhost:8765/account.html?view=space');await page.locator('#emotional-space').waitFor();
+              console.log('PASS multilingual personal and shared section descriptions',width);
               // Phase 8 baseline: local mocked navigation, not production latency.
               const perfSamples=[];
               for(let cycle=0;cycle<3;cycle++){
