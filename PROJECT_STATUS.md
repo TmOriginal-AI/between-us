@@ -1,5 +1,5 @@
 # BETWEEN US | Project status and handoff
-Updated: 2026-12-06. Application version: 0.10.6.
+Updated: 2026-12-07. Application version: 0.10.6.
 Repository: https://github.com/TmOriginal-AI/between-us
 Live app: https://tmoriginal-ai.github.io/between-us/
 QA: https://github.com/TmOriginal-AI/between-us/actions
@@ -12,12 +12,12 @@ Update this file only at QA run numbers divisible by five. Chat capacity cannot 
 1. Accounts/authentication: 7/13 checklist items (54%); actual signup, verification, login/recovery/password/logout checks remain to be completed as applicable.
 2. Security/privacy: 5/7 checklist items (71%, not a security score). Practical authorization tests and leaked-password protection remain open; paid tier not approved.
 3. Navigation: completed defined mock checklist; actual device/account acceptance still pending.
-4. Functionality: mock coverage substantially completed; calendar event creation and deletion remain open.
+4. Functionality: planned initial mock coverage completed, including calendar event creation and deletion in run 133; actual backend acceptance pending.
 5. Couple synchronization: all nine planned mock groups passed; actual backend synchronization and cross-pair isolation remain open.
 6. Location/time: 12/12 initial mock groups passed; real checks remain open.
 7. UI/languages: 12/12 groups have initial coverage; native-speaker and actual device acceptance pending.
 8. Performance/stability: 9/9 initial groups covered; production latency, long-duration memory and offline upgrade acceptance pending.
-9. Regression: in progress; run 129 passed 148 mock browser PASS markers. Actual backend and device acceptance remain open.
+9. Regression: final planned mock regression pending run 135; run 134 passed 162 PASS markers. Actual backend and device acceptance remain open.
 10. Acceptance: pending.
 
 ## Latest verified QA
@@ -170,3 +170,13 @@ Read this file and current repository code. Verify latest QA run before making c
 - Run 129: https://github.com/TmOriginal-AI/between-us/actions/runs/47673554016 - 148 PASS markers; simulated HTTP 503 task read failure isolated from other shared data and subsequent forced polling restored task data.
 - Run 130 is the documentation-triggered full regression; outcome pending at this checkpoint. No new application changes since 0.10.6. Next documentation checkpoint 135.
 - Phase 9 remains in progress. Next prioritize unresolved acceptance prerequisites and review remaining regression gaps instead of duplicating completed checks. Actual backend authorization, real accounts, physical devices, calendar writes and production deployment remain unverified. No paid services authorized.
+
+
+## Checkpoint 135 (prepared before QA run 135)
+- Run 130: https://github.com/TmOriginal-AI/between-us/actions/runs/47679151345 - 148 PASS.
+- Run 131: https://github.com/TmOriginal-AI/between-us/actions/runs/47696965545 - 152 PASS; polling single-flight and hidden-document guards.
+- Run 132: https://github.com/TmOriginal-AI/between-us/actions/runs/47697572517 - 154 PASS; unauthenticated and login-mode polling guards.
+- Run 133: https://github.com/TmOriginal-AI/between-us/actions/runs/47698601205 - 158 PASS; synthetic calendar event creation, weekly recurrence, reload and deletion of recurring occurrences at both viewport widths. Previous mock calendar write gap resolved.
+- Run 134: https://github.com/TmOriginal-AI/between-us/actions/runs/47699904517 - 162 PASS; synthetic password confirmation, reauthentication, update, global logout request, local session cleanup and subsequent login. Previous mock password change gap resolved. No real password changed.
+- Run 135: documentation-triggered consolidated regression, outcome pending. If successful, planned phase 9 mock regression is complete and phase 10 acceptance can begin. Version remains 0.10.6; no application code changes in this checkpoint.
+- Acceptance still requires actual account lifecycle, backend authorization and cross-pair isolation, real synchronization and calendar/password writes, physical device and offline upgrade checks, production deployment verification and outstanding language/accessibility/performance validation. No claim of production readiness or complete security. Stay on free tier; no real account mutations without user participation. Next regular documentation checkpoint 140.
