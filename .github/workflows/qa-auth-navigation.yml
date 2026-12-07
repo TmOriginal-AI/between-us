@@ -152,7 +152,11 @@ jobs:
               await actionEntry.locator('input[type="checkbox"]').uncheck();
               assert.equal(await actionEntry.locator('input[type="checkbox"]').isChecked(),false);
               await page.locator('#action').fill('QA disposable action');
-              await page.locator('#due').fill('2026-12-20');
+              await page.locator('[data-date-for="due"]').click();
+              await page.locator('[data-date-part="year"]').selectOption('2026');
+              await page.locator('[data-date-part="month"]').selectOption('12');
+              await page.locator('[data-date-part="day"]').selectOption('20');
+              await page.locator('[data-date-action="choose"]').click();
               await page.locator('form:has(#action) button').click();
               const disposable=page.locator('.entry').filter({hasText:'QA disposable action'});
               await disposable.waitFor();
@@ -596,7 +600,11 @@ jobs:
               await partnerMemory.waitFor();
               assert.equal(await partnerMemory.locator('[data-action="entryDelete"]').count(),0);
               await page.locator('#entry-memory-title').fill('QA own memory');
-              await page.locator('#entry-memory-date').fill('2026-11-20');
+              await page.locator('[data-date-for="entry-memory-date"]').click();
+              await page.locator('[data-date-part="year"]').selectOption('2026');
+              await page.locator('[data-date-part="month"]').selectOption('11');
+              await page.locator('[data-date-part="day"]').selectOption('20');
+              await page.locator('[data-date-action="choose"]').click();
               await page.locator('#entry-memory-body').fill('QA memory description');
               await page.locator('form[data-kind="memory"] button').click();
               const ownMemory=page.locator('.calendar-entry').filter({hasText:'QA own memory'});
@@ -951,11 +959,21 @@ jobs:
                 await page.goto('http://localhost:8765/account.html?view=calendar&day=2026-12-04');
                 await page.locator('#couple-calendar').waitFor();
                 assert.equal(await page.locator('#lang').inputValue(),locale);
+                await page.locator('[data-date-for="entry-event-date"]').click();
+                assert.equal(await page.locator('.date-dialog').getAttribute('lang'),locale);
+                assert.equal(await page.locator('.date-dialog').getAttribute('dir'),['he','ar'].includes(locale)?'rtl':'ltr');
+                assert.equal(await page.locator('[data-date-part="month"] option[value="12"]').textContent(),await page.evaluate(()=>datePickerFormat('2026-12-01',{month:'long'})));
+                await page.locator('[data-date-part="year"]').selectOption('2024');
+                await page.locator('[data-date-part="month"]').selectOption('2');
+                await page.locator('[data-date-part="day"]').selectOption('29');
+                await page.locator('[data-date-action="choose"]').click();
+                assert.equal(await page.locator('#entry-event-date').inputValue(),'2024-02-29');
                 const draft=page.locator('#entry-event-body');
                 await draft.fill('QA draft '+locale);
                 const next=locale==='en'?'he':'en';
                 await page.locator('#lang').selectOption(next);
                 assert.equal(await draft.inputValue(),'QA draft '+locale);
+                assert.equal(await page.locator('#entry-event-date').inputValue(),'2024-02-29');
                 await page.locator('#lang').selectOption(locale);
                 assert.equal(await draft.inputValue(),'QA draft '+locale);
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
@@ -970,6 +988,7 @@ jobs:
               }
               await page.locator('#lang').selectOption('en');
               console.log('PASS internal eight language switching persistence direction calendar drafts and viewport checks',width);
+              console.log('PASS localized date dialog month leap day direction and language persistence',width);
               for(const locale of ['en','he','ar','es','fr','pt','ru','de']){
                 await page.locator('#lang').selectOption(locale);
                 for(const view of ['calendar','space']){
