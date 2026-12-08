@@ -23,7 +23,17 @@ export const recoveryLabels={
  pt:['Os dados locais foram repostos. As cópias na nuvem, se existirem, não foram eliminadas.','Permitir novamente recuperação e sincronização','Permitir novamente a sincronização? Os dados da nuvem podem voltar ao dispositivo. É necessário novo consentimento.'],
  de:['Lokale Daten wurden zurückgesetzt. Cloud-Kopien wurden, falls vorhanden, nicht gelöscht.','Wiederherstellung und Synchronisierung erneut erlauben','Synchronisierung erneut erlauben? Cloud-Daten können auf dieses Gerät zurückkehren. Eine neue Einwilligung ist erforderlich.']
 };
-export function mountPrivacy(root,{lang,enabled,consented,online,status,valid,onConsent,resetBlocked=false,onRecovery}){
+export const eraseLabels={
+ he:['מחיקת מידע אישי מהענן','הפעולה תמחק תוכן אישי פעיל בשרת. עותקים מקומיים במכשירים וגיבויי שרת עשויים להישאר. להמשיך?'],
+ en:['Erase personal cloud data','This removes active personal content on the server. Local device copies and server backups may remain. Continue?'],
+ ar:['حذف البيانات الشخصية من السحابة','سيُحذف المحتوى الشخصي النشط من الخادم. قد تبقى نسخ محلية ونسخ احتياطية. هل تريد المتابعة؟'],
+ ru:['Удалить личные данные из облака','Личные данные на сервере будут удалены. Локальные копии и резервные копии могут сохраниться. Продолжить?'],
+ es:['Eliminar datos personales de la nube','Se eliminará el contenido personal activo del servidor. Las copias locales y de respaldo pueden permanecer. ¿Continuar?'],
+ fr:['Effacer les données personnelles du cloud','Le contenu personnel actif du serveur sera effacé. Des copies locales et des sauvegardes peuvent subsister. Continuer ?'],
+ pt:['Apagar dados pessoais da nuvem','O conteúdo pessoal ativo no servidor será apagado. Podem permanecer cópias locais e de segurança. Continuar?'],
+ de:['Persönliche Cloud-Daten löschen','Aktive persönliche Inhalte auf dem Server werden gelöscht. Lokale Kopien und Sicherungen können bestehen bleiben. Fortfahren?']
+};
+export function mountPrivacy(root,{lang,enabled,consented,online,status,valid,onConsent,resetBlocked=false,onRecovery,showErase=false,eraseEnabled=false,onErase}){
  root.replaceChildren();if(!valid())return;
  const L=labels[lang]||labels.en,d=root.ownerDocument;
  root.dir=['he','ar'].includes(lang)?'rtl':'ltr';
@@ -33,5 +43,6 @@ export function mountPrivacy(root,{lang,enabled,consented,online,status,valid,on
  const button=el('button',L[consented?4:3]);button.type='button';button.className='secondary';button.disabled=!enabled||resetBlocked;
  button.addEventListener('click',()=>{if(enabled&&!resetBlocked&&valid())onConsent(!consented)});
  root.append(button,el('p',L[11]));
+ if(showErase){const E=eraseLabels[lang]||eraseLabels.en;const erase=el('button',E[0]);erase.type='button';erase.className='secondary';erase.disabled=!enabled||!eraseEnabled||!online;erase.addEventListener('click',()=>{if(enabled&&eraseEnabled&&online&&valid())onErase?.(E[1])});root.append(erase)}
  if(resetBlocked){const R=recoveryLabels[lang]||recoveryLabels.en;root.append(el('p',R[0]));const recovery=el('button',R[1]);recovery.type='button';recovery.className='secondary';recovery.disabled=!enabled;recovery.addEventListener('click',()=>{if(enabled&&valid())onRecovery?.(R[2])});root.append(recovery)}
 }

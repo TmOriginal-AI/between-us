@@ -212,3 +212,8 @@ Read this file and current repository code. Verify latest QA run before making c
 - Runs 160–164 passed 187, 188, 189, 190 and 191 PASS markers respectively; no logged warnings/errors. Run 160 browser privacy and PWA cache; 161 device-scoped consent; 162 release hold checks; 163 explicit local-reset recovery; 164 staged cloud payload tombstones and retry.
 - Run 165 stages generation fencing protocol and tests. No production schema or user data changed. A server-side atomic generation barrier is still required before exposing cloud erasure; client checks alone are not sufficient.
 - Release HOLD: authenticated dedicated QA sessions, real physical devices, server fence integration, cloud deletion UX and backup retention policy remain unverified. Version 0.10.6, 8/9 complete. Next checkpoint 170 if needed.
+
+## Checkpoint 170 (prepared before QA run 170)
+- Runs 165–169 passed 192, 192, 193, 194 and 194 PASS markers, respectively. Run 166 deployed owner-scoped generation guard; 167 generation-aware REST transport; 168 staged bridge binding; 169 private atomic erase with no client execute permission. Real database rollback-only tests passed, no QA rows remained.
+- Run 170 stages localized erase controls and RPC transport with independent disabled gate. No callable RPC deployed; no user data changed. QA outcome pending. Version 0.10.6, 8/9 complete.
+- Release HOLD: actual authenticated REST acceptance, reviewed import/rebind UX, concurrent transactions, callable erase wrapper, physical devices, retention policy and local reset integration remain open. Next regular checkpoint 175 if needed.

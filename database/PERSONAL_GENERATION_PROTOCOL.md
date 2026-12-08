@@ -13,3 +13,6 @@ Staged application bridge requires generation binding before network writes. A m
 
 ## Checkpoint 169
 Private atomic erase function deployed with no authenticated or anonymous execute grant. Owner derived from auth.uid(), explicit confirmation and expected generation checked, same-owner advisory lock, generation advance and payload tombstones in one transaction. Rollback-only privileged test with simulated JWT claims verified other-owner preservation, stale generation and anonymous rejection; both tables empty afterwards. This is not authenticated REST acceptance. Concurrent transaction tests, safe callable wrapper, client/UI integration, local reset handling and physical-device QA remain pending. Production flag remains false.
+
+## Checkpoint 170
+Staged erase UI and RPC request, gated independently and hidden while sync disabled. No public RPC or execute grant created. Consent is revoked before request. Concurrent server acceptance and safe callable wrapper are still mandatory before activation. Active payload deletion does not guarantee deletion of server backups or other device copies.

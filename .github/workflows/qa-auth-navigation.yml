@@ -30,6 +30,7 @@ jobs:
       - run: node tests/personal-sync-generation.test.mjs
       - run: node tests/personal-sync-generation-transport.test.mjs
       - run: node tests/personal-sync-generation-bridge.test.mjs
+      - run: node tests/personal-sync-atomic-erase.test.mjs
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: |
