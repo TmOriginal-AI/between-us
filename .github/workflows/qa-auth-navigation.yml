@@ -245,6 +245,12 @@ jobs:
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.getByText('QA private account A',{exact:true}).waitFor();
               await page.goto('http://localhost:8765/index.html?page=settings');
+              const privacy=page.locator('#personal-sync-privacy');
+              await privacy.waitFor();
+              assert.equal(await privacy.locator('button').isDisabled(),true);
+              assert.equal(await privacy.locator('[role="status"]').count(),1);
+              assert.ok(['rtl','ltr'].includes(await privacy.getAttribute('dir')));
+              console.log('PASS staged privacy controls rendered and disabled (mock)',width);
               await page.locator('#name').fill('QA personal nickname');
               await page.locator('button[onclick^="db.name="]').click();
               await page.goto('http://localhost:8765/index.html?page=settings');
@@ -1296,6 +1302,8 @@ jobs:
               assert.ok(cacheResult.keys.includes('between-us-shell-0.10.6'));
               assert.ok(cacheResult.assets.includes('/index.html'));
               assert.ok(!cacheResult.assets.includes('/account.html'));
+              for(const module of ["personal-sync-core.mjs","personal-sync-client.mjs","personal-sync-bridge.mjs","personal-sync-conflicts.mjs","personal-sync-release.mjs","personal-sync-privacy.mjs","personal-sync-coordination.mjs","personal-sync-retention.mjs"])assert.ok(cacheResult.assets.includes('/'+module),module);
+              console.log('PASS personal sync public modules cached without private account page');
               console.log('PASS active service worker shell installation and private page exclusion');
               await swPage.waitForFunction(async()=>!(await caches.keys()).includes('between-us-shell-qa-obsolete'));
               assert.ok((await swPage.evaluate(()=>caches.keys())).includes('qa-unrelated-cache'));

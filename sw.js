@@ -2,7 +2,7 @@
 const CACHE='between-us-shell-0.10.6',PREFIX='between-us-shell-';
 const scope=new URL(self.registration.scope);
 const shell=new URL('index.html',scope).href;
-const assets=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(p=>new URL(p,scope).href);
+const assets=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','personal-sync-core.mjs','personal-sync-client.mjs','personal-sync-bridge.mjs','personal-sync-conflicts.mjs','personal-sync-release.mjs','personal-sync-privacy.mjs','personal-sync-coordination.mjs','personal-sync-retention.mjs'].map(p=>new URL(p,scope).href);
 const allowedAssets=new Set(assets);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(assets.map(u=>new Request(u,{cache:'reload',credentials:'omit'}))))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
