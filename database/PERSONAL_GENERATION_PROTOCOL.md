@@ -10,3 +10,6 @@ Transport supports owner-scoped generation read and explicit generation on POST/
 
 ## Checkpoint 168
 Staged application bridge requires generation binding before network writes. A missing binding with local records returns review; a stale binding returns blocked, retaining local content. No automatic rebase. Existing mock bridge mode is retained for prior tests. Atomic server erasure and explicit reviewed import UI remain pending; production flag remains false.
+
+## Checkpoint 169
+Private atomic erase function deployed with no authenticated or anonymous execute grant. Owner derived from auth.uid(), explicit confirmation and expected generation checked, same-owner advisory lock, generation advance and payload tombstones in one transaction. Rollback-only privileged test with simulated JWT claims verified other-owner preservation, stale generation and anonymous rejection; both tables empty afterwards. This is not authenticated REST acceptance. Concurrent transaction tests, safe callable wrapper, client/UI integration, local reset handling and physical-device QA remain pending. Production flag remains false.
