@@ -202,6 +202,9 @@ let accessGranted=false,accessChecking=false;
 const PERSONAL_SYNC_ENABLED=false;
 let personalLegacySeen=null;
 let personalBridgeBusy=false,personalVerifiedOwner=null,personalConsentOwner=null,personalSyncStatus='idle';
+let personalConsentReader=null;
+function consentArgs(owner){return {storage:localStorage,legacyKey:KEY+':'+owner,owner,valid:()=>accessGranted&&activeUserId===owner&&personalVerifiedOwner===owner}}
+function consentStillValid(owner){return personalConsentOwner===owner&&personalConsentReader?.(consentArgs(owner))===true}
 async function clearSyncedLocalData(){
  // Staged only: the current release keeps its existing local-only reset.
  if(!accessGranted||!activeUserId||!confirm(tr('למחוק את כל הרשומות, הצ׳ק-אינים וההתחייבויות? לא ניתן לשחזר.')))return;
@@ -209,6 +212,8 @@ async function clearSyncedLocalData(){
  personalConsentOwner=null;
  try{
   const {resetLocalPersonal}=await import('./personal-sync-retention.mjs');
+  const {setPersonalConsent}=await import('./personal-sync-consent.mjs');
+  setPersonalConsent({...consentArgs(owner),allowed:false});
   const {withPersonalLock}=await import('./personal-sync-coordination.mjs');
   const result=await withPersonalLock({locks:navigator.locks,owner,valid,work:async()=>{
    resetLocalPersonal({storage:localStorage,legacyKey:KEY+':'+owner,owner,valid});return 'cleared';
@@ -225,9 +230,11 @@ async function mountPersonalPrivacy(){
   const valid=()=>accessGranted&&activeUserId===owner&&personalVerifiedOwner===owner&&page==='settings'&&app.firstElementChild===view;
   if(!valid())return;
   let root=document.getElementById('personal-sync-privacy');if(!root){root=document.createElement('section');root.id='personal-sync-privacy';root.className='card';app.append(root)}
-  mountPrivacy(root,{lang,enabled:PERSONAL_SYNC_ENABLED,consented:personalConsentOwner===owner,online:navigator.onLine,status:personalSyncStatus,valid,onConsent:value=>{
+  mountPrivacy(root,{lang,enabled:PERSONAL_SYNC_ENABLED,consented:personalConsentOwner===owner,online:navigator.onLine,status:personalSyncStatus,valid,onConsent:async value=>{
    if(!PERSONAL_SYNC_ENABLED||!valid())return;
-   personalConsentOwner=value?owner:null;personalSyncStatus='idle';mountPersonalPrivacy();if(value)queuePersonalBridge();
+   if(!value)personalConsentOwner=null;
+   try{const {setPersonalConsent,hasPersonalConsent}=await import('./personal-sync-consent.mjs');if(!valid())return;personalConsentReader=hasPersonalConsent;personalConsentOwner=setPersonalConsent({...consentArgs(owner),allowed:value})?owner:null;personalSyncStatus='idle';}catch(e){personalConsentOwner=null;personalSyncStatus='error'}
+   mountPersonalPrivacy();if(value)queuePersonalBridge();
   }});
  }catch(e){/* Existing local-only privacy information remains visible. */}
 }
@@ -235,10 +242,12 @@ async function queuePersonalBridge(){
  if(!PERSONAL_SYNC_ENABLED||!accessGranted||!activeUserId||personalBridgeBusy||!navigator.onLine)return;
  const owner=activeUserId,session=JSON.parse(sessionStorage.getItem(pairSessionKey)||'null');
  if(!session?.access_token)return;
- const valid=()=>accessGranted&&activeUserId===owner&&personalVerifiedOwner===owner&&personalConsentOwner===owner&&navigator.onLine&&JSON.parse(sessionStorage.getItem(pairSessionKey)||'null')?.access_token===session.access_token;
+ const valid=()=>accessGranted&&activeUserId===owner&&personalVerifiedOwner===owner&&consentStillValid(owner)&&navigator.onLine&&JSON.parse(sessionStorage.getItem(pairSessionKey)||'null')?.access_token===session.access_token;
  personalBridgeBusy=true;
  try{
   const {canSyncPersonal,canApplyPersonal}=await import('./personal-sync-release.mjs');
+  const {hasPersonalConsent}=await import('./personal-sync-consent.mjs');personalConsentReader=hasPersonalConsent;
+  if(!consentStillValid(owner))return;
   if(!canSyncPersonal({releaseEnabled:PERSONAL_SYNC_ENABLED,owner,verifiedOwner:personalVerifiedOwner,consentOwner:personalConsentOwner,online:navigator.onLine,accessGranted}))return;
   const {createPersonalBridge}=await import('./personal-sync-bridge.mjs');
   const {withPersonalLock}=await import('./personal-sync-coordination.mjs');
@@ -267,9 +276,10 @@ async function queuePersonalBridge(){
 }
 window.addEventListener('online',()=>{mountPersonalPrivacy();queuePersonalBridge()});
 window.addEventListener('offline',()=>mountPersonalPrivacy());
+window.addEventListener('storage',event=>{if(activeUserId&&event.key===KEY+':'+activeUserId+':sync-consent-v1'&&!consentStillValid(activeUserId)){personalConsentOwner=null;personalSyncStatus='idle';mountPersonalPrivacy()}});
 
 function lockAccess(){personalVerifiedOwner=null;personalConsentOwner=null;personalSyncStatus='idle';personalLegacySeen=null;accessGranted=false;activeUserId=null;db=structuredClone(defaults);draft={mood:-1,needs:[],relationship:[],note:''};answers=[];document.querySelector('main').hidden=true;document.querySelector('nav.app-nav').hidden=true;app.replaceChildren();const target=new URL('account.html',location.href);target.searchParams.set('next',routePage(page));location.replace(target.href)}
-async function verifyAccess(){if(accessChecking)return;accessChecking=true;try{let session=JSON.parse(sessionStorage.getItem(pairSessionKey)||'null');if(!session?.access_token||!session?.refresh_token)throw Error('Session');if(session.expires_at<Date.now()+60000){const data=await pairRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token});if(!data.access_token||!data.refresh_token)throw Error('Session');session={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Number(data.expires_in||3600)*1000};sessionStorage.setItem(pairSessionKey,JSON.stringify(session))}const user=await pairRequest('/auth/v1/user','GET',undefined,session.access_token);if(!user?.id||!user.email_confirmed_at||user.is_anonymous)throw Error('Session');if(personalVerifiedOwner!==user.id)personalConsentOwner=null;personalVerifiedOwner=user.id;if(!accessGranted||activeUserId!==user.id){selectLocalUser(user.id);const preferred=user.user_metadata?.preferred_language;if(Object.hasOwn(locales,preferred)){lang=preferred;try{localStorage.setItem(LANGUAGE_KEY,lang)}catch(e){}}accessGranted=true;document.querySelector('main').hidden=false;document.querySelector('nav.app-nav').hidden=false;render();loadHomePair()}queuePersonalBridge()}catch(e){lockAccess()}finally{accessChecking=false}}
+async function verifyAccess(){if(accessChecking)return;accessChecking=true;try{let session=JSON.parse(sessionStorage.getItem(pairSessionKey)||'null');if(!session?.access_token||!session?.refresh_token)throw Error('Session');if(session.expires_at<Date.now()+60000){const data=await pairRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token});if(!data.access_token||!data.refresh_token)throw Error('Session');session={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Number(data.expires_in||3600)*1000};sessionStorage.setItem(pairSessionKey,JSON.stringify(session))}const user=await pairRequest('/auth/v1/user','GET',undefined,session.access_token);if(!user?.id||!user.email_confirmed_at||user.is_anonymous)throw Error('Session');if(personalVerifiedOwner!==user.id)personalConsentOwner=null;personalVerifiedOwner=user.id;if(!accessGranted||activeUserId!==user.id){selectLocalUser(user.id);const preferred=user.user_metadata?.preferred_language;if(Object.hasOwn(locales,preferred)){lang=preferred;try{localStorage.setItem(LANGUAGE_KEY,lang)}catch(e){}}accessGranted=true;document.querySelector('main').hidden=false;document.querySelector('nav.app-nav').hidden=false;render();loadHomePair()}if(PERSONAL_SYNC_ENABLED){const {hasPersonalConsent}=await import('./personal-sync-consent.mjs');personalConsentReader=hasPersonalConsent;personalConsentOwner=hasPersonalConsent(consentArgs(user.id))?user.id:null;mountPersonalPrivacy()}queuePersonalBridge()}catch(e){lockAccess()}finally{accessChecking=false}}
 initMobile();installValidation();verifyAccess();window.addEventListener('pageshow',e=>{if(e.persisted){accessGranted=false;document.querySelector('main').hidden=true;document.querySelector('nav.app-nav').hidden=true;verifyAccess()}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')verifyAccess()});setInterval(verifyAccess,60000);
 setInterval(updateHomeClock,1000);window.addEventListener('pageshow',updateHomeClock);document.addEventListener('visibilitychange',updateHomeClock);
 </script></body></html>

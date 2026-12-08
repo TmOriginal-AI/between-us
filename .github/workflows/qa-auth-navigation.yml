@@ -23,6 +23,7 @@ jobs:
       - run: node tests/personal-sync-coordination.test.mjs
       - run: node tests/personal-sync-live.test.mjs
       - run: node tests/personal-sync-retention.test.mjs
+      - run: node tests/personal-sync-consent.test.mjs
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: |
@@ -1302,7 +1303,7 @@ jobs:
               assert.ok(cacheResult.keys.includes('between-us-shell-0.10.6'));
               assert.ok(cacheResult.assets.includes('/index.html'));
               assert.ok(!cacheResult.assets.includes('/account.html'));
-              for(const module of ["personal-sync-core.mjs","personal-sync-client.mjs","personal-sync-bridge.mjs","personal-sync-conflicts.mjs","personal-sync-release.mjs","personal-sync-privacy.mjs","personal-sync-coordination.mjs","personal-sync-retention.mjs"])assert.ok(cacheResult.assets.includes('/'+module),module);
+              for(const module of ["personal-sync-core.mjs","personal-sync-client.mjs","personal-sync-bridge.mjs","personal-sync-conflicts.mjs","personal-sync-release.mjs","personal-sync-privacy.mjs","personal-sync-coordination.mjs","personal-sync-retention.mjs","personal-sync-consent.mjs"])assert.ok(cacheResult.assets.includes('/'+module),module);
               console.log('PASS personal sync public modules cached without private account page');
               console.log('PASS active service worker shell installation and private page exclusion');
               await swPage.waitForFunction(async()=>!(await caches.keys()).includes('between-us-shell-qa-obsolete'));
