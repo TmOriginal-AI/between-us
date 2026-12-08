@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {createPersonalBridge} from '../personal-sync-bridge.mjs';
+const defaults={journal:[],commitments:[],sessions:[],checkins:[],tasks:{},name:'',mode:'personal'},owner='a',legacyKey='personal:a';
+const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+let db={...structuredClone(defaults),journal:[{id:'j1',text:'original',prompt:'free',at:1}]},valid=true,offline=true,server=[];
+storage.setItem(legacyKey,JSON.stringify(db));
+const b=createPersonalBridge({storage,legacyKey,defaults,api:'https://example.invalid',apiKey:'public',valid:()=>valid,fetcher:async(url,opts)=>{
+ if(offline)throw Error('offline');
+ if(opts.method==='GET')return {ok:true,json:async()=>structuredClone(server)};
+ const record=JSON.parse(opts.body);server.push(record);return {ok:true,json:async()=>[record]};
+}});
+b.stage(owner,db);await assert.rejects(b.run(owner,'token'),/offline/);
+assert.deepEqual(JSON.parse(storage.getItem(legacyKey)),db);assert.deepEqual(b.preview(owner),db);
+offline=false;assert.equal(await b.run(owner,'token'),'synced');assert.deepEqual(b.preview(owner),db);
+assert.equal(await b.run(owner,'token'),'synced');assert.equal(server.length,3);
+valid=false;await assert.rejects(b.run(owner,'token'),/Session changed/);assert.throws(()=>b.stage(owner,db),/Session changed/);
+valid=true;assert.throws(()=>b.preview('other'),/Wrong owner/);
+storage.setItem(legacyKey,JSON.stringify({...db,name:'new edit'}));await assert.rejects(b.run(owner,'token'),/Session changed/);
+assert.equal(JSON.parse(storage.getItem(legacyKey)).name,'new edit');
+console.log('PASS personal bridge: existing local data preserved, retry, account isolation, legacy edit guard and reconstruction');
