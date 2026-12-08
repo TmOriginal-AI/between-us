@@ -21,6 +21,7 @@ jobs:
       - run: node tests/personal-sync-release.test.mjs
       - run: node tests/personal-sync-privacy.test.mjs
       - run: node tests/personal-sync-coordination.test.mjs
+      - run: node tests/personal-sync-live.test.mjs
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: |
