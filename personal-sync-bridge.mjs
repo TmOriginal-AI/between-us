@@ -5,7 +5,9 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
  const legacy=()=>storage.getItem(legacyKey);
  function stage(owner,db){
   if(!valid())throw Error('Session changed');
+  recover(owner);
   const previous=read(),snapshot=structuredClone(db);
+  if(legacy()!==null&&JSON.stringify({...structuredClone(defaults),...JSON.parse(legacy())})!==JSON.stringify(snapshot))throw Error('Concurrent local edit');
   const state=capture(owner,snapshot,previous?.state);
   const envelope={owner,snapshot,state,legacy:legacy()};
   storage.setItem(envelopeKey,JSON.stringify(envelope));return envelope;
@@ -51,5 +53,34 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
   if(!valid())throw Error('Session changed');
   storage.setItem(envelopeKey,JSON.stringify({...e,state}));return state;
  }
- return {stage,run,preview,read,resolve};
+ // Preserve the pre-migration snapshot before changing the legacy store.
+ function apply(owner){
+  if(!valid())throw Error('Session changed');
+  const e=read();if(e?.owner!==owner||legacy()!==e.legacy)throw Error('Local data changed');
+  if(e.state.conflicts.length)throw Error('Resolve conflicts first');
+  const key=r=>JSON.stringify([r.kind,r.record_id]);
+  const canonical=v=>v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canonical).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}';
+  const base=new Map(e.state.base.map(r=>[key(r),r]));
+  if(e.state.local.length!==base.size||e.state.local.some(r=>!base.has(key(r))||canonical(r.payload)!==canonical(base.get(key(r)).payload)))throw Error('Unconfirmed changes');
+  const next=preview(owner),before=legacy(),after=JSON.stringify(next);
+  if(before===after)return next;
+  const backup=legacyKey+':migration-backup-v1';
+  if(storage.getItem(backup)===null)storage.setItem(backup,JSON.stringify({owner,original:before}));
+  if(!valid()||legacy()!==before)throw Error('Local data changed');
+  storage.setItem(envelopeKey,JSON.stringify({...e,pendingApply:{before,after}}));
+  if(!valid()||legacy()!==before)throw Error('Local data changed');
+  storage.setItem(legacyKey,after);
+  recover(owner);return next;
+ }
+ function recover(owner){
+  if(!valid())throw Error('Session changed');
+  const e=read();if(!e?.pendingApply)return;
+  if(e.owner!==owner)throw Error('Wrong owner');
+  const current=legacy(),{before,after}=e.pendingApply;
+  if(current!==before&&current!==after)throw Error('Concurrent local edit');
+  const next={...e};delete next.pendingApply;
+  if(current===after){next.legacy=after;next.snapshot=JSON.parse(after)}
+  storage.setItem(envelopeKey,JSON.stringify(next));
+ }
+ return {stage,run,preview,read,resolve,apply,recover};
 }

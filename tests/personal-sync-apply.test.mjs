@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createPersonalBridge} from '../personal-sync-bridge.mjs';
+const defaults={checkins:[],tasks:{},journal:[],commitments:[],sessions:[],name:'',mode:'personal'},owner='a',legacyKey='personal:a',backup=legacyKey+':migration-backup-v1';
+const map=new Map();let fail=null,valid=true;
+const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>{if(k===fail)throw Error('quota');map.set(k,v)}};
+const db={...defaults,journal:[{id:'local',text:'original',prompt:'free',at:1}]};
+storage.setItem(legacyKey,JSON.stringify(db));const original=storage.getItem(legacyKey);
+let server=[{user_id:owner,kind:'journal',record_id:'remote',payload:{id:'remote',text:'other device',prompt:'free',at:2},revision:1}];
+const b=createPersonalBridge({storage,legacyKey,defaults,api:'https://example.invalid',apiKey:'public',valid:()=>valid,fetcher:async(url,opts)=>{if(opts.method==='GET')return {ok:true,json:async()=>structuredClone(server)};const r=JSON.parse(opts.body);server.push(r);return {ok:true,json:async()=>[r]}}});
+b.stage(owner,db);assert.throws(()=>b.apply(owner),/Unconfirmed/);
+assert.equal(await b.run(owner,'token'),'synced');
+fail=backup;assert.throws(()=>b.apply(owner),/quota/);assert.equal(storage.getItem(legacyKey),original);
+fail=legacyKey;assert.throws(()=>b.apply(owner),/quota/);assert.equal(storage.getItem(legacyKey),original);
+fail=null;b.recover(owner);const next=b.apply(owner);assert.deepEqual(next.journal.map(x=>x.id),['remote','local']);assert.equal(JSON.parse(storage.getItem(backup)).original,original);
+assert.deepEqual(b.apply(owner),next);b.stage(owner,next);assert.equal(await b.run(owner,'token'),'synced');assert.equal(server.length,4);
+storage.setItem(legacyKey,JSON.stringify({...next,name:'new'}));assert.throws(()=>b.apply(owner),/Local data changed/);assert.equal(JSON.parse(storage.getItem(legacyKey)).name,'new');
+valid=false;assert.throws(()=>b.apply(owner),/Session changed/);
+console.log('PASS personal migration apply: backup, quota failure, recovery, deduplication and concurrent edit guard');
