@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {eraseCloudPayloads} from '../personal-sync-erase.mjs';
+let active=true,fail=false,calls=0;
+const rows=[{user_id:'a',kind:'journal',record_id:'j',payload:{text:'synthetic'},revision:1},{user_id:'a',kind:'tasks',record_id:'t',payload:{done:true},revision:2}];
+const remote={read:async()=>structuredClone(rows),write:async(owner,token,w)=>{assert.equal(owner,'a');assert.equal(w.operation,'update');calls++;if(fail&&calls===2)throw Error('network');const r=rows.find(r=>r.record_id===w.row.record_id);assert.equal(r.revision,w.expectedRevision);Object.assign(r,w.row);return structuredClone(r)}};
+const opts={owner:'a',token:'mock',remote,valid:()=>active,confirmed:true};
+await assert.rejects(eraseCloudPayloads({...opts,confirmed:false}),/Explicit/);assert.equal(calls,0);
+fail=true;await assert.rejects(eraseCloudPayloads(opts),/network/);assert.equal(rows[0].payload,null);
+fail=false;assert.equal(await eraseCloudPayloads(opts),1);assert.ok(rows.every(r=>r.payload===null));assert.equal(await eraseCloudPayloads(opts),0);
+await assert.rejects(eraseCloudPayloads({...opts,owner:'b'}),/Invalid snapshot/);
+active=false;await assert.rejects(eraseCloudPayloads(opts),/Explicit/);active=true;
+await assert.rejects(eraseCloudPayloads({...opts,remote:{read:async()=>[{...rows[0],user_id:'b'}],write:async()=>{throw Error('must not write')}}}),/Invalid snapshot/);
+const original={...rows[0],payload:{text:'new'}};
+await assert.rejects(eraseCloudPayloads({...opts,remote:{read:async()=>[original],write:async()=>({...original,payload:null,revision:original.revision+1})}}),/incomplete/);
+console.log('PASS personal cloud erasure: explicit confirmation, owner isolation, revision tombstones, retry and final verification');
