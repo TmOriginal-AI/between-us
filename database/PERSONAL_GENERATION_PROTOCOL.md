@@ -19,3 +19,6 @@ Staged erase UI and RPC request, gated independently and hidden while sync disab
 
 ## Checkpoint 171
 Public RPC wrapper deployed as SECURITY INVOKER with empty search path. Execute revoked from PUBLIC, anon and authenticated; internal private function also remains restricted. Catalog verification confirms both client roles lack wrapper execution and no personal records exist. No new security advisor findings. The wrapper is staged, not callable by application accounts. Dedicated authenticated QA, concurrency and controlled grants still required before activation.
+
+## Checkpoint 172
+Rollback-only database test passed: authenticated role cannot execute staged wrapper; privileged wrapper invocation with simulated owner JWT erased only synthetic owner A records and incremented generation; owner B authenticated role could not read A records and retained its own synthetic record. Both tables empty after rollback. No production grants changed. Live REST regression adds anonymous and malformed-token denial at the staged RPC. Dedicated authenticated REST acceptance and concurrent transaction tests remain pending. Production flags remain false.
