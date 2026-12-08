@@ -200,7 +200,7 @@ let accessGranted=false,accessChecking=false;
 
 // Staged personal sync integration. Activation remains disabled until acceptance.
 const PERSONAL_SYNC_ENABLED=false;
-let personalBridgeBusy=false;
+let personalBridgeBusy=false,personalVerifiedOwner=null,personalConsentOwner=null;
 async function queuePersonalBridge(){
  if(!PERSONAL_SYNC_ENABLED||!accessGranted||!activeUserId||personalBridgeBusy||!navigator.onLine)return;
  const owner=activeUserId,session=JSON.parse(sessionStorage.getItem(pairSessionKey)||'null');
@@ -208,11 +208,13 @@ async function queuePersonalBridge(){
  const valid=()=>accessGranted&&activeUserId===owner&&JSON.parse(sessionStorage.getItem(pairSessionKey)||'null')?.access_token===session.access_token;
  personalBridgeBusy=true;
  try{
+  const {canSyncPersonal,canApplyPersonal}=await import('./personal-sync-release.mjs');
+  if(!canSyncPersonal({releaseEnabled:PERSONAL_SYNC_ENABLED,owner,verifiedOwner:personalVerifiedOwner,consentOwner:personalConsentOwner,online:navigator.onLine,accessGranted}))return;
   const {createPersonalBridge}=await import('./personal-sync-bridge.mjs');
   if(!valid())return;
   const bridge=createPersonalBridge({storage:localStorage,legacyKey:KEY+':'+owner,defaults,api:pairAPI,apiKey:pairKey,valid});
   bridge.stage(owner,db);const result=await bridge.run(owner,session.access_token);
-  if(valid()&&result==='synced'&&page==='home'&&!app.querySelector('textarea,input:not([type=hidden])')&&JSON.stringify(db)===JSON.stringify(bridge.read()?.snapshot)){
+  if(result==='synced'&&canApplyPersonal({page,busyInput:!!app.querySelector('textarea,input:not([type=hidden])'),sharing:checkinSharing,unchanged:JSON.stringify(db)===JSON.stringify(bridge.read()?.snapshot),valid:valid()})){
    const next=bridge.apply(owner);
    if(valid()&&JSON.stringify(next)!==JSON.stringify(db)){db=next;render()}
   }
@@ -227,8 +229,8 @@ async function queuePersonalBridge(){
 }
 window.addEventListener('online',()=>queuePersonalBridge());
 
-function lockAccess(){accessGranted=false;activeUserId=null;db=structuredClone(defaults);draft={mood:-1,needs:[],relationship:[],note:''};answers=[];document.querySelector('main').hidden=true;document.querySelector('nav.app-nav').hidden=true;app.replaceChildren();const target=new URL('account.html',location.href);target.searchParams.set('next',routePage(page));location.replace(target.href)}
-async function verifyAccess(){if(accessChecking)return;accessChecking=true;try{let session=JSON.parse(sessionStorage.getItem(pairSessionKey)||'null');if(!session?.access_token||!session?.refresh_token)throw Error('Session');if(session.expires_at<Date.now()+60000){const data=await pairRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token});if(!data.access_token||!data.refresh_token)throw Error('Session');session={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Number(data.expires_in||3600)*1000};sessionStorage.setItem(pairSessionKey,JSON.stringify(session))}const user=await pairRequest('/auth/v1/user','GET',undefined,session.access_token);if(!user?.id||!user.email_confirmed_at||user.is_anonymous)throw Error('Session');if(!accessGranted||activeUserId!==user.id){selectLocalUser(user.id);const preferred=user.user_metadata?.preferred_language;if(Object.hasOwn(locales,preferred)){lang=preferred;try{localStorage.setItem(LANGUAGE_KEY,lang)}catch(e){}}accessGranted=true;document.querySelector('main').hidden=false;document.querySelector('nav.app-nav').hidden=false;render();loadHomePair()}queuePersonalBridge()}catch(e){lockAccess()}finally{accessChecking=false}}
+function lockAccess(){personalVerifiedOwner=null;personalConsentOwner=null;accessGranted=false;activeUserId=null;db=structuredClone(defaults);draft={mood:-1,needs:[],relationship:[],note:''};answers=[];document.querySelector('main').hidden=true;document.querySelector('nav.app-nav').hidden=true;app.replaceChildren();const target=new URL('account.html',location.href);target.searchParams.set('next',routePage(page));location.replace(target.href)}
+async function verifyAccess(){if(accessChecking)return;accessChecking=true;try{let session=JSON.parse(sessionStorage.getItem(pairSessionKey)||'null');if(!session?.access_token||!session?.refresh_token)throw Error('Session');if(session.expires_at<Date.now()+60000){const data=await pairRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token});if(!data.access_token||!data.refresh_token)throw Error('Session');session={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Number(data.expires_in||3600)*1000};sessionStorage.setItem(pairSessionKey,JSON.stringify(session))}const user=await pairRequest('/auth/v1/user','GET',undefined,session.access_token);if(!user?.id||!user.email_confirmed_at||user.is_anonymous)throw Error('Session');if(personalVerifiedOwner!==user.id)personalConsentOwner=null;personalVerifiedOwner=user.id;if(!accessGranted||activeUserId!==user.id){selectLocalUser(user.id);const preferred=user.user_metadata?.preferred_language;if(Object.hasOwn(locales,preferred)){lang=preferred;try{localStorage.setItem(LANGUAGE_KEY,lang)}catch(e){}}accessGranted=true;document.querySelector('main').hidden=false;document.querySelector('nav.app-nav').hidden=false;render();loadHomePair()}queuePersonalBridge()}catch(e){lockAccess()}finally{accessChecking=false}}
 initMobile();installValidation();verifyAccess();window.addEventListener('pageshow',e=>{if(e.persisted){accessGranted=false;document.querySelector('main').hidden=true;document.querySelector('nav.app-nav').hidden=true;verifyAccess()}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')verifyAccess()});setInterval(verifyAccess,60000);
 setInterval(updateHomeClock,1000);window.addEventListener('pageshow',updateHomeClock);document.addEventListener('visibilitychange',updateHomeClock);
 </script></body></html>
