@@ -227,10 +227,14 @@ async function mountPersonalPrivacy(){
  const owner=activeUserId,view=app.firstElementChild;
  try{
   const {mountPrivacy}=await import('./personal-sync-privacy.mjs');
+  const {isPersonalResetBlocked,permitPersonalRecovery}=await import('./personal-sync-retention.mjs');
   const valid=()=>accessGranted&&activeUserId===owner&&personalVerifiedOwner===owner&&page==='settings'&&app.firstElementChild===view;
   if(!valid())return;
   let root=document.getElementById('personal-sync-privacy');if(!root){root=document.createElement('section');root.id='personal-sync-privacy';root.className='card';app.append(root)}
-  mountPrivacy(root,{lang,enabled:PERSONAL_SYNC_ENABLED,consented:personalConsentOwner===owner,online:navigator.onLine,status:personalSyncStatus,valid,onConsent:async value=>{
+  mountPrivacy(root,{lang,enabled:PERSONAL_SYNC_ENABLED,consented:personalConsentOwner===owner,online:navigator.onLine,status:personalSyncStatus,valid,resetBlocked:isPersonalResetBlocked(localStorage,KEY+':'+owner),onRecovery:async message=>{
+   if(!PERSONAL_SYNC_ENABLED||!valid()||!confirm(message))return;
+   try{const {withPersonalLock}=await import('./personal-sync-coordination.mjs');const {setPersonalConsent}=await import('./personal-sync-consent.mjs');const result=await withPersonalLock({locks:navigator.locks,owner,valid,work:async()=>{setPersonalConsent({...consentArgs(owner),allowed:false});personalConsentOwner=null;permitPersonalRecovery({...consentArgs(owner),confirmed:true});return 'allowed'}});if(result!=='allowed')throw Error('Recovery incomplete');personalSyncStatus='idle'}catch(e){personalSyncStatus='error'}mountPersonalPrivacy();
+  },onConsent:async value=>{
    if(!PERSONAL_SYNC_ENABLED||!valid())return;
    if(!value)personalConsentOwner=null;
    try{const {setPersonalConsent,hasPersonalConsent}=await import('./personal-sync-consent.mjs');if(!valid())return;personalConsentReader=hasPersonalConsent;personalConsentOwner=setPersonalConsent({...consentArgs(owner),allowed:value})?owner:null;personalSyncStatus='idle';}catch(e){personalConsentOwner=null;personalSyncStatus='error'}

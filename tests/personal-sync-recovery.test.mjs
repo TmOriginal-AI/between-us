@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {resetLocalPersonal,permitPersonalRecovery,isPersonalResetBlocked,personalResetKeys} from '../personal-sync-retention.mjs';
+import {hasPersonalConsent,setPersonalConsent} from '../personal-sync-consent.mjs';
+import {recoveryLabels,mountPrivacy} from '../personal-sync-privacy.mjs';
+const legacyKey='between-us-local-v1:a',k=personalResetKeys(legacyKey),map=new Map();
+let active=true,fail=false;
+const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>{if(fail&&k.endsWith('migration-backup-v1'))throw Error('quota');map.delete(k)}};
+const a={storage,legacyKey,owner:'a',valid:()=>active};
+map.set(k.legacy,'old');map.set(k.backup,'old backup');
+setPersonalConsent({...a,allowed:false});
+fail=true;assert.throws(()=>resetLocalPersonal(a),/quota/);assert.throws(()=>permitPersonalRecovery({...a,confirmed:true}),/Reset incomplete/);
+fail=false;resetLocalPersonal(a);
+assert.throws(()=>permitPersonalRecovery({...a,confirmed:false}),/Explicit recovery/);
+assert.throws(()=>permitPersonalRecovery({...a,owner:'b',confirmed:true}),/Explicit recovery/);
+active=false;assert.throws(()=>permitPersonalRecovery({...a,confirmed:true}),/Explicit recovery/);active=true;
+assert.equal(isPersonalResetBlocked(storage,legacyKey),true);assert.equal(hasPersonalConsent(a),false);
+map.set(k.legacy,'new unsynced data');
+permitPersonalRecovery({...a,confirmed:true});
+assert.equal(isPersonalResetBlocked(storage,legacyKey),false);assert.equal(hasPersonalConsent(a),false);
+assert.equal(map.get(k.legacy),'new unsynced data');assert.equal(map.has(k.backup),false);
+assert.equal(setPersonalConsent({...a,allowed:true}),true);
+assert.equal(Object.keys(recoveryLabels).length,8);
+class Node{constructor(tag,d){this.tag=tag;this.ownerDocument=d;this.children=[]}append(...x){this.children.push(...x)}replaceChildren(){this.children=[]}setAttribute(){}addEventListener(k,f){this[k]=f}}
+const d={createElement:t=>new Node(t,d)},root=d.createElement('section');let calls=0;
+const opt={lang:'he',enabled:false,consented:false,online:true,status:'idle',valid:()=>true,resetBlocked:true,onConsent:()=>{throw Error('blocked')},onRecovery:()=>calls++};
+mountPrivacy(root,opt);assert.equal(root.children[3].disabled,true);assert.equal(root.children[6].disabled,true);root.children[6].click();assert.equal(calls,0);
+mountPrivacy(root,{...opt,enabled:true});root.children[3].click();root.children[6].click();assert.equal(calls,1);
+console.log('PASS personal reset recovery: explicit permission, incomplete erase protection, fresh consent, local edit preservation and eight-language UI');

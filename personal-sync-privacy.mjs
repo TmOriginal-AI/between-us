@@ -13,14 +13,25 @@ export function statusIndex({enabled,consented,online,status}){
  if(!enabled)return 2;if(!consented)return 5;if(!online)return 6;
  return ({syncing:7,synced:8,conflict:9,error:10})[status]||5;
 }
-export function mountPrivacy(root,{lang,enabled,consented,online,status,valid,onConsent}){
+export const recoveryLabels={
+ he:['המידע המקומי אופס. עותקים בענן, אם קיימים, לא נמחקו.','אפשר שוב שחזור וסנכרון','לאפשר שוב סנכרון? מידע שנשמר בענן עשוי לחזור למכשיר. נדרשת הסכמה חדשה.'],
+ en:['Local data was reset. Cloud copies, if any, were not deleted.','Allow recovery and sync again','Allow sync again? Cloud data may return to this device. New consent is required.'],
+ ar:['تمت إعادة ضبط البيانات المحلية. لم تُحذف النسخ السحابية إن وجدت.','السماح بالاستعادة والمزامنة مجدداً','هل تسمح بالمزامنة مجدداً؟ قد تعود بيانات السحابة إلى هذا الجهاز. يلزم موافقة جديدة.'],
+ ru:['Локальные данные сброшены. Облачные копии, если они есть, не удалены.','Разрешить восстановление и синхронизацию','Разрешить синхронизацию снова? Облачные данные могут вернуться на устройство. Нужно новое согласие.'],
+ es:['Se restablecieron los datos locales. Las copias en la nube, si existen, no se eliminaron.','Permitir recuperación y sincronización','¿Permitir la sincronización de nuevo? Los datos de la nube podrían volver al dispositivo. Se requiere un nuevo consentimiento.'],
+ fr:['Les données locales ont été réinitialisées. Les copies dans le cloud, si elles existent, ne sont pas supprimées.','Autoriser à nouveau la restauration et la synchronisation','Autoriser à nouveau la synchronisation ? Les données du cloud peuvent revenir sur cet appareil. Un nouveau consentement est requis.'],
+ pt:['Os dados locais foram repostos. As cópias na nuvem, se existirem, não foram eliminadas.','Permitir novamente recuperação e sincronização','Permitir novamente a sincronização? Os dados da nuvem podem voltar ao dispositivo. É necessário novo consentimento.'],
+ de:['Lokale Daten wurden zurückgesetzt. Cloud-Kopien wurden, falls vorhanden, nicht gelöscht.','Wiederherstellung und Synchronisierung erneut erlauben','Synchronisierung erneut erlauben? Cloud-Daten können auf dieses Gerät zurückkehren. Eine neue Einwilligung ist erforderlich.']
+};
+export function mountPrivacy(root,{lang,enabled,consented,online,status,valid,onConsent,resetBlocked=false,onRecovery}){
  root.replaceChildren();if(!valid())return;
  const L=labels[lang]||labels.en,d=root.ownerDocument;
  root.dir=['he','ar'].includes(lang)?'rtl':'ltr';
  const el=(tag,text)=>{const n=d.createElement(tag);n.textContent=text;return n};
  root.append(el('h2',L[0]),el('p',L[1]));
  const s=el('p',L[statusIndex({enabled,consented,online,status})]);s.setAttribute('role','status');root.append(s);
- const button=el('button',L[consented?4:3]);button.type='button';button.className='secondary';button.disabled=!enabled;
- button.addEventListener('click',()=>{if(enabled&&valid())onConsent(!consented)});
+ const button=el('button',L[consented?4:3]);button.type='button';button.className='secondary';button.disabled=!enabled||resetBlocked;
+ button.addEventListener('click',()=>{if(enabled&&!resetBlocked&&valid())onConsent(!consented)});
  root.append(button,el('p',L[11]));
+ if(resetBlocked){const R=recoveryLabels[lang]||recoveryLabels.en;root.append(el('p',R[0]));const recovery=el('button',R[1]);recovery.type='button';recovery.className='secondary';recovery.disabled=!enabled;recovery.addEventListener('click',()=>{if(enabled&&valid())onRecovery?.(R[2])});root.append(recovery)}
 }
