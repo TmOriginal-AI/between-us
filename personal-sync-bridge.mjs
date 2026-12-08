@@ -1,9 +1,12 @@
+import {isPersonalResetBlocked} from './personal-sync-retention.mjs';
 import {capture,sync,transport,resolveConflict} from './personal-sync-client.mjs';
 export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,valid,fetcher=fetch}){
  const envelopeKey=legacyKey+':sync-v2';
  const read=()=>JSON.parse(storage.getItem(envelopeKey)||'null');
  const legacy=()=>storage.getItem(legacyKey);
+ const guard=()=>{if(isPersonalResetBlocked(storage,legacyKey))throw Error('Local reset requires explicit recovery');};
  function stage(owner,db){
+  guard();
   if(!valid())throw Error('Session changed');
   recover(owner);
   const previous=read(),snapshot=structuredClone(db);
@@ -26,10 +29,11 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
   storage.setItem(envelopeKey,JSON.stringify(envelope));return envelope;
  }
  async function run(owner,token){
+  guard();
   if(!valid())throw Error('Session changed');
   const before=read();if(before?.owner!==owner)throw Error('Wrong owner');
   const remote=transport({api,apiKey,fetcher,valid});
-  const unchanged=()=>valid()&&legacy()===before.legacy;
+  const unchanged=()=>valid()&&!isPersonalResetBlocked(storage,legacyKey)&&legacy()===before.legacy;
   const result=await sync({owner,token,remote,valid:unchanged,readState:()=>read()?.state,replaceState:(expected,next)=>{
    if(!unchanged())return false;
    const current=read();if(current?.owner!==owner||JSON.stringify(current.state)!==JSON.stringify(expected))return false;
@@ -38,6 +42,7 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
   return result;
  }
  function preview(owner){
+  guard();
   if(!valid())throw Error('Session changed');
   const e=read();if(e?.owner!==owner)throw Error('Wrong owner');
   const result=structuredClone(defaults);
@@ -60,6 +65,7 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
   return result;
  }
  function resolve(owner,shown,choice){
+  guard();
   if(!valid())throw Error('Session changed');
   const e=read();if(e?.owner!==owner||legacy()!==e.legacy)throw Error('Local data changed');
   const state=resolveConflict(e.state,owner,shown,choice);
@@ -68,6 +74,7 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
  }
  // Preserve the pre-migration snapshot before changing the legacy store.
  function apply(owner){
+  guard();
   if(!valid())throw Error('Session changed');
   const e=read();if(e?.owner!==owner||legacy()!==e.legacy)throw Error('Local data changed');
   if(e.state.conflicts.length)throw Error('Resolve conflicts first');
@@ -86,6 +93,7 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
   recover(owner);return next;
  }
  function recover(owner){
+  guard();
   if(!valid())throw Error('Session changed');
   const e=read();if(!e?.pendingApply)return;
   if(e.owner!==owner)throw Error('Wrong owner');
