@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {bindGeneration,fencedWrite} from '../personal-sync-generation.mjs';
+const server={owner:'a',generation:2};
+assert.deepEqual(bindGeneration({owner:'a',server,local:{owner:'a',generation:1},hasPending:true}),{status:'blocked',generation:1});
+assert.deepEqual(bindGeneration({owner:'a',server,local:null,hasPending:true}),{status:'review',generation:null});
+assert.deepEqual(bindGeneration({owner:'a',server,local:null,hasPending:true,confirmedFresh:true}),{status:'ready',generation:2});
+assert.equal(bindGeneration({owner:'a',server,local:{owner:'a',generation:2}}).status,'ready');
+assert.throws(()=>bindGeneration({owner:'b',server}),/Wrong owner/);
+assert.throws(()=>fencedWrite({owner:'a',generation:0,write:{row:{user_id:'a'}}}),/Invalid generation/);
+assert.throws(()=>fencedWrite({owner:'a',generation:2,write:{row:{user_id:'b'}}}),/Wrong owner/);
+const write={operation:'insert',row:{user_id:'a',record_id:'offline',payload:{text:'synthetic'}}};
+const stale=fencedWrite({owner:'a',generation:1,write});
+const fresh=fencedWrite({owner:'a',generation:2,write});
+const mockAtomicServer=w=>{if(w.expectedGeneration!==server.generation)throw Error('Stale generation');return true};
+assert.throws(()=>mockAtomicServer(stale),/Stale generation/);assert.equal(mockAtomicServer(fresh),true);
+assert.equal(write.expectedGeneration,undefined);
+console.log('PASS personal generation protocol: stale-device fence, fresh import review, owner binding and mock atomic rejection');

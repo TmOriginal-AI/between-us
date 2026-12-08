@@ -27,6 +27,7 @@ jobs:
       - run: node tests/personal-sync-readiness.test.mjs
       - run: node tests/personal-sync-recovery.test.mjs
       - run: node tests/personal-sync-erase.test.mjs
+      - run: node tests/personal-sync-generation.test.mjs
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: |
