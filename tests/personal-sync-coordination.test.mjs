@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {withPersonalLock,canSaveSnapshot} from '../personal-sync-coordination.mjs';
+const held=new Set(),locks={async request(key,opts,fn){assert.equal(opts.ifAvailable,true);if(held.has(key))return fn(null);held.add(key);try{return await fn({name:key})}finally{held.delete(key)}}};
+let active=true,finish;const opts={locks,owner:'a',valid:()=>active};
+const first=withPersonalLock({...opts,work:()=>new Promise(r=>finish=r)});
+assert.equal(await withPersonalLock({...opts,work:()=>{throw Error('parallel write')}}),'busy');
+assert.equal(await withPersonalLock({...opts,owner:'b',work:()=>42}),42);
+finish('synced');assert.equal(await first,'synced');
+await assert.rejects(withPersonalLock({...opts,work:()=>{throw Error('offline')}}),/offline/);
+assert.equal(await withPersonalLock({...opts,work:()=>42}),42);
+assert.equal(await withPersonalLock({...opts,locks:null,work:()=>{throw Error('unsafe')}}),'unavailable');
+active=false;assert.equal(await withPersonalLock({...opts,work:()=>{throw Error('wrong session')}}),'unavailable');
+assert.equal(canSaveSnapshot({expected:'old',current:'new',valid:()=>true}),false);
+assert.equal(canSaveSnapshot({expected:null,current:null,valid:()=>true}),true);
+assert.equal(canSaveSnapshot({expected:'same',current:'same',valid:()=>false}),false);
+console.log('PASS personal sync coordination: exclusive per-owner lock, fail-closed fallback, offline recovery and stale snapshot protection');
