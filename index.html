@@ -257,7 +257,7 @@ async function queuePersonalBridge(){
   const {withPersonalLock}=await import('./personal-sync-coordination.mjs');
   const outcome=await withPersonalLock({locks:navigator.locks,owner,valid,work:async()=>{
   if(!valid())return 'changed';
-  const bridge=createPersonalBridge({storage:localStorage,legacyKey:KEY+':'+owner,defaults,api:pairAPI,apiKey:pairKey,valid});
+  const bridge=createPersonalBridge({storage:localStorage,legacyKey:KEY+':'+owner,defaults,api:pairAPI,apiKey:pairKey,valid,requireGeneration:true});
   personalSyncStatus='syncing';mountPersonalPrivacy();
   if(localStorage.getItem(KEY+':'+owner)!==personalLegacySeen)return 'changed';
   bridge.stage(owner,db);const result=await bridge.run(owner,session.access_token);

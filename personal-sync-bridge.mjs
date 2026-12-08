@@ -1,6 +1,7 @@
+import {bindGeneration} from './personal-sync-generation.mjs';
 import {isPersonalResetBlocked} from './personal-sync-retention.mjs';
 import {capture,sync,transport,resolveConflict} from './personal-sync-client.mjs';
-export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,valid,fetcher=fetch}){
+export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,valid,fetcher=fetch,requireGeneration=false}){
  const envelopeKey=legacyKey+':sync-v2';
  const read=()=>JSON.parse(storage.getItem(envelopeKey)||'null');
  const legacy=()=>storage.getItem(legacyKey);
@@ -25,15 +26,25 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
    }
    state={...previous.state,local:[...staged.values()]};
   }else state=capture(owner,snapshot);
-  const envelope={owner,snapshot,state,legacy:legacy()};
+  const envelope={owner,snapshot,state,legacy:legacy(),...(previous?.generationBinding?{generationBinding:previous.generationBinding}:{})};
   storage.setItem(envelopeKey,JSON.stringify(envelope));return envelope;
  }
  async function run(owner,token){
   guard();
   if(!valid())throw Error('Session changed');
   const before=read();if(before?.owner!==owner)throw Error('Wrong owner');
-  const remote=transport({api,apiKey,fetcher,valid});
   const unchanged=()=>valid()&&!isPersonalResetBlocked(storage,legacyKey)&&legacy()===before.legacy;
+  let remote=transport({api,apiKey,fetcher,valid:unchanged});
+  if(requireGeneration){
+   const server=await remote.readGeneration(owner,token);
+   if(!unchanged()||JSON.stringify(read())!==JSON.stringify(before))return 'changed';
+   const hasPending=before.state.local.length>0||before.state.base.length>0||before.state.conflicts.length>0;
+   const binding=bindGeneration({owner,local:before.generationBinding||null,server,hasPending});
+   if(binding.status!=='ready')return binding.status;
+   const generationBinding={owner,generation:binding.generation};
+   storage.setItem(envelopeKey,JSON.stringify({...before,generationBinding}));
+   remote=transport({api,apiKey,fetcher,valid:unchanged,generation:binding.generation});
+  }
   const result=await sync({owner,token,remote,valid:unchanged,readState:()=>read()?.state,replaceState:(expected,next)=>{
    if(!unchanged())return false;
    const current=read();if(current?.owner!==owner||JSON.stringify(current.state)!==JSON.stringify(expected))return false;

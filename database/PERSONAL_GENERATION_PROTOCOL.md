@@ -7,3 +7,6 @@ Generation table and write trigger deployed, owner-only read, no authenticated g
 
 ## Checkpoint 167
 Transport supports owner-scoped generation read and explicit generation on POST/PATCH with acknowledgement validation. Existing staged bridge is not yet bound to the generation; its writes fail closed against the deployed trigger. Atomic bulk erase RPC remains pending. Production flag remains false.
+
+## Checkpoint 168
+Staged application bridge requires generation binding before network writes. A missing binding with local records returns review; a stale binding returns blocked, retaining local content. No automatic rebase. Existing mock bridge mode is retained for prior tests. Atomic server erasure and explicit reviewed import UI remain pending; production flag remains false.
