@@ -22,3 +22,6 @@ Public RPC wrapper deployed as SECURITY INVOKER with empty search path. Execute 
 
 ## Checkpoint 172
 Rollback-only database test passed: authenticated role cannot execute staged wrapper; privileged wrapper invocation with simulated owner JWT erased only synthetic owner A records and incremented generation; owner B authenticated role could not read A records and retained its own synthetic record. Both tables empty after rollback. No production grants changed. Live REST regression adds anonymous and malformed-token denial at the staged RPC. Dedicated authenticated REST acceptance and concurrent transaction tests remain pending. Production flags remain false.
+
+## Checkpoint 173
+Added isolated PostgreSQL CI concurrency test with synthetic users and the repository's deployed SQL snapshots. Tests erase holding the transaction owner lock against a competing stale insert and checks owner isolation. No production data or permissions changed. This does not yet cover the reverse order, concurrent UPDATE deadlock/retry, authenticated REST or physical devices. QA pending.
