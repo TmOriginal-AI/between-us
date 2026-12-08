@@ -1,3 +1,4 @@
+import {validateGeneration} from './personal-sync-generation.mjs';
 import {planPersonalSync} from './personal-sync-core.mjs';
 const collections=['journal','commitments','sessions','checkins'];
 const key=r=>JSON.stringify([r.kind,r.record_id]);
@@ -16,23 +17,24 @@ export function capture(owner,db,previous){
  for(const old of previous?.local||[])if(!map.has(key(old)))map.set(key(old),row(owner,old.kind,old.record_id,null));
  return {owner,local:[...map.values()],base:copy(previous?.base||[]),conflicts:copy(previous?.conflicts||[])};
 }
-export function transport({api,apiKey,fetcher=fetch,valid}){
+export function transport({api,apiKey,fetcher=fetch,valid,generation=null}){
  const url=api+'/rest/v1/between_us_personal_records';
- async function request(path,method,token,body){
+ async function request(path,method,token,body,endpoint=url){
   if(!valid())throw Error('Session changed');
   const c=new AbortController(),timer=setTimeout(()=>c.abort(),12000);
-  try{const response=await fetcher(url+path,{method,headers:{apikey:apiKey,Authorization:'Bearer '+token,'Content-Type':'application/json',Prefer:'return=representation'},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:c.signal,...(body===undefined?{}:{body:JSON.stringify(body)})});
+  try{const response=await fetcher(endpoint+path,{method,headers:{apikey:apiKey,Authorization:'Bearer '+token,'Content-Type':'application/json',Prefer:'return=representation'},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:c.signal,...(body===undefined?{}:{body:JSON.stringify(body)})});
    if(!response.ok)throw Error('HTTP '+response.status);const result=await response.json();
    if(!valid())throw Error('Session changed');if(!Array.isArray(result))throw Error('Invalid response');return result;
   }finally{clearTimeout(timer)}
  }
  const filter=(k,v)=>k+'=eq.'+encodeURIComponent(v);
  return {
+  async readGeneration(owner,token){const rows=await request('?'+filter('user_id',owner)+'&select=user_id,generation','GET',token,undefined,api+'/rest/v1/between_us_personal_generations');if(rows.length>1||rows.some(r=>r.user_id!==owner))throw Error('Invalid generation owner');return {owner,generation:validateGeneration(rows[0]?.generation??1)}},
   async read(owner,token){const rows=[];for(let offset=0;;offset+=200){const a=await request('?'+filter('user_id',owner)+'&select=user_id,kind,record_id,payload,revision&order=kind.asc,record_id.asc&limit=200&offset='+offset,'GET',token);for(const r of a){if(r.user_id!==owner||!validId(r.record_id))throw Error('Invalid remote record');rows.push(r)}if(a.length<200)return rows;if(offset>=100000)throw Error('Snapshot too large')}},
-  async write(owner,token,w){const r=w.row;if(r.user_id!==owner||!validId(r.record_id))throw Error('Wrong owner or ID');const body={payload:r.payload,revision:r.revision};
+  async write(owner,token,w){const r=w.row;if(r.user_id!==owner||!validId(r.record_id))throw Error('Wrong owner or ID');const body={payload:r.payload,revision:r.revision,...(generation===null?{}:{generation:validateGeneration(generation)})};
    if(w.operation!=='insert'&&w.operation!=='update')throw Error('Invalid operation');
    const a=w.operation==='insert'?await request('','POST',token,{...body,user_id:owner,kind:r.kind,record_id:r.record_id}):await request('?'+[filter('user_id',owner),filter('kind',r.kind),filter('record_id',r.record_id),filter('revision',w.expectedRevision)].join('&'),'PATCH',token,body);
-   if(a.length!==1||a[0].user_id!==owner||key(a[0])!==key(r)||a[0].revision!==r.revision||canonical(a[0].payload)!==canonical(r.payload))throw Error('Unconfirmed write');return a[0];
+   if(a.length!==1||a[0].user_id!==owner||key(a[0])!==key(r)||a[0].revision!==r.revision||canonical(a[0].payload)!==canonical(r.payload)||(generation!==null&&a[0].generation!==generation))throw Error('Unconfirmed write');return a[0];
   }
  };
 }

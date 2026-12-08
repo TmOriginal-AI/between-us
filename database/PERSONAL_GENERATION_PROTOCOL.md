@@ -4,3 +4,6 @@ The server must serialize all writes and bulk erasure for the same owner (transa
 
 ## Checkpoint 166
 Generation table and write trigger deployed, owner-only read, no authenticated generation mutation. Rollback-only database role test verified stale/missing generation rejection, current-generation insert/update and cross-owner denial. Both tables empty after test. Bulk atomic erase/advance RPC and client generation transport remain pending. Do not enable sync. Security advisor unchanged: seven private-schema INFO findings and existing leaked-password protection warning.
+
+## Checkpoint 167
+Transport supports owner-scoped generation read and explicit generation on POST/PATCH with acknowledgement validation. Existing staged bridge is not yet bound to the generation; its writes fail closed against the deployed trigger. Atomic bulk erase RPC remains pending. Production flag remains false.

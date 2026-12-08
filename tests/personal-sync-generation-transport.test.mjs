@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {transport} from '../personal-sync-client.mjs';
+let serverGeneration=2,calls=[];
+const fetcher=async(url,opt)=>{
+ calls.push({url,method:opt.method});
+ if(url.includes('personal_generations'))return {ok:true,json:async()=>[{user_id:'a',generation:serverGeneration}]};
+ const body=JSON.parse(opt.body);
+ if(body.generation!==serverGeneration)return {ok:false,status:409};
+ return {ok:true,json:async()=>[{...body,user_id:'a',kind:'journal',record_id:'j'}]};
+};
+const base={api:'https://example.invalid',apiKey:'mock',fetcher,valid:()=>true};
+const fresh=transport({...base,generation:2}),stale=transport({...base,generation:1});
+assert.deepEqual(await fresh.readGeneration('a','mock'),{owner:'a',generation:2});
+const write={operation:'insert',row:{user_id:'a',kind:'journal',record_id:'j',payload:{text:'test'},revision:1}};
+assert.equal((await fresh.write('a','mock',write)).generation,2);
+await assert.rejects(stale.write('a','mock',write),/HTTP 409/);
+await assert.rejects(fresh.readGeneration('b','mock'),/Invalid generation owner/);
+serverGeneration=3;
+await assert.rejects(fresh.write('a','mock',write),/HTTP 409/);
+assert.equal(write.row.generation,undefined);
+console.log('PASS personal generation transport: owner read, explicit generation, stale write rejection and acknowledgement');
