@@ -87,7 +87,7 @@ const today=()=>zonedDay();const fmt=d=>new Date(d).toLocaleDateString(locales[l
 function navMarkup(active,local=false){return unifiedNav.map(([p,url],i)=>{const label=unifiedLabels[lang][i],current=active===p?'active':'';return local&&!['space','calendar'].includes(p)?'<button type="button" class="'+current+'" '+(current?'aria-current="page" ':'')+'onclick="go(\''+p+'\')"><span>'+icon(p)+'</span>'+label+'</button>':'<a class="'+current+'" '+(current?'aria-current="page" ':'')+'href="'+url+'"><span>'+icon(p)+'</span>'+label+'</a>'}).join('')}
 function routePage(p){return ({checkin:'home',session:'talk'})[p]||(['home','talk','actions','journal','settings','history'].includes(p)?p:'home')}
 function updatePageRoute(p){const u=new URL(window.location.href),target=routePage(p);if(target==='home')u.searchParams.delete('page');else u.searchParams.set('page',target);u.hash='';if(u.href!==location.href)window.history.pushState(null,'',u.pathname+u.search)}
-window.addEventListener('popstate',()=>{page=routePage(new URLSearchParams(location.search).get('page')||'home');render();if(page==='home')loadHomePair()});function go(p){page=p;updatePageRoute(p);render();window.scrollTo(0,0);if(p==='home')loadHomePair()}function render(){if(!accessGranted)return;syncLanguage();updateHomeClock();document.getElementById('nav').innerHTML=navMarkup(({checkin:'home',session:'talk',history:'journal',settings:'home'})[page]||page,true);app.innerHTML=({home,checkin,talk,session,actions,journal,settings,history:renderHistory}[page]||home)();if(!storageOK)app.insertAdjacentHTML('afterbegin','<p class="note">אחסון מקומי אינו זמין כרגע. הנתונים עשויים להימחק בסגירה.</p>');translateUI(app);const description=sectionDescriptions[lang]?.[page];const heading=app.querySelector('h1');if(description&&heading){const p=document.createElement('p');p.className='muted section-description';p.dataset.sectionDescription=page;p.textContent=description;const next=heading.nextElementSibling;if(next?.matches('p.muted'))next.replaceWith(p);else heading.after(p)}renderHomePair();renderHomeCalendar();datePickerSync()}
+window.addEventListener('popstate',()=>{page=routePage(new URLSearchParams(location.search).get('page')||'home');render();if(page==='home')loadHomePair()});function go(p){page=p;updatePageRoute(p);render();window.scrollTo(0,0);if(p==='home')loadHomePair()}function render(){if(!accessGranted)return;syncLanguage();updateHomeClock();document.getElementById('nav').innerHTML=navMarkup(({checkin:'home',session:'talk',history:'journal',settings:'home'})[page]||page,true);app.innerHTML=({home,checkin,talk,session,actions,journal,settings,history:renderHistory}[page]||home)();if(!storageOK)app.insertAdjacentHTML('afterbegin','<p class="note">אחסון מקומי אינו זמין כרגע. הנתונים עשויים להימחק בסגירה.</p>');translateUI(app);const description=sectionDescriptions[lang]?.[page];const heading=app.querySelector('h1');if(description&&heading){const p=document.createElement('p');p.className='muted section-description';p.dataset.sectionDescription=page;p.textContent=description;const next=heading.nextElementSibling;if(next?.matches('p.muted'))next.replaceWith(p);else heading.after(p)}renderHomePair();renderHomeCalendar();datePickerSync();if(page==='settings')mountPersonalPrivacy()}
 function homeClockValues(dt=clockNow(),zone=personalZone(),locale=locales[lang]){
  return {date:dt.toLocaleDateString(locale,{timeZone:zone,weekday:'long',day:'numeric',month:'long'}),time:dt.toLocaleTimeString(locale,{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'})};
 }
@@ -200,7 +200,21 @@ let accessGranted=false,accessChecking=false;
 
 // Staged personal sync integration. Activation remains disabled until acceptance.
 const PERSONAL_SYNC_ENABLED=false;
-let personalBridgeBusy=false,personalVerifiedOwner=null,personalConsentOwner=null;
+let personalBridgeBusy=false,personalVerifiedOwner=null,personalConsentOwner=null,personalSyncStatus='idle';
+async function mountPersonalPrivacy(){
+ if(!accessGranted||page!=='settings'||!activeUserId)return;
+ const owner=activeUserId,view=app.firstElementChild;
+ try{
+  const {mountPrivacy}=await import('./personal-sync-privacy.mjs');
+  const valid=()=>accessGranted&&activeUserId===owner&&personalVerifiedOwner===owner&&page==='settings'&&app.firstElementChild===view;
+  if(!valid())return;
+  let root=document.getElementById('personal-sync-privacy');if(!root){root=document.createElement('section');root.id='personal-sync-privacy';root.className='card';app.append(root)}
+  mountPrivacy(root,{lang,enabled:PERSONAL_SYNC_ENABLED,consented:personalConsentOwner===owner,online:navigator.onLine,status:personalSyncStatus,valid,onConsent:value=>{
+   if(!PERSONAL_SYNC_ENABLED||!valid())return;
+   personalConsentOwner=value?owner:null;personalSyncStatus='idle';mountPersonalPrivacy();if(value)queuePersonalBridge();
+  }});
+ }catch(e){/* Existing local-only privacy information remains visible. */}
+}
 async function queuePersonalBridge(){
  if(!PERSONAL_SYNC_ENABLED||!accessGranted||!activeUserId||personalBridgeBusy||!navigator.onLine)return;
  const owner=activeUserId,session=JSON.parse(sessionStorage.getItem(pairSessionKey)||'null');
@@ -213,7 +227,9 @@ async function queuePersonalBridge(){
   const {createPersonalBridge}=await import('./personal-sync-bridge.mjs');
   if(!valid())return;
   const bridge=createPersonalBridge({storage:localStorage,legacyKey:KEY+':'+owner,defaults,api:pairAPI,apiKey:pairKey,valid});
+  personalSyncStatus='syncing';mountPersonalPrivacy();
   bridge.stage(owner,db);const result=await bridge.run(owner,session.access_token);
+  if(valid())personalSyncStatus=result==='changed'?'idle':result;
   if(result==='synced'&&canApplyPersonal({page,busyInput:!!app.querySelector('textarea,input:not([type=hidden])'),sharing:checkinSharing,unchanged:JSON.stringify(db)===JSON.stringify(bridge.read()?.snapshot),valid:valid()})){
    const next=bridge.apply(owner);
    if(valid()&&JSON.stringify(next)!==JSON.stringify(db)){db=next;render()}
@@ -225,11 +241,12 @@ async function queuePersonalBridge(){
    mountConflicts(root,{owner,conflicts:bridge.read()?.state.conflicts||[],lang,valid:()=>valid()&&page==='settings',onChoose:async(shown,choice)=>{bridge.resolve(owner,shown,choice);/* staged: activation and reconciliation remain disabled */}});
   }
   // Activation remains disabled pending acceptance.
- }catch(e){/* preserve the original local data */}finally{personalBridgeBusy=false}
+ }catch(e){if(valid())personalSyncStatus='error'}finally{personalBridgeBusy=false;if(valid())mountPersonalPrivacy()}
 }
-window.addEventListener('online',()=>queuePersonalBridge());
+window.addEventListener('online',()=>{mountPersonalPrivacy();queuePersonalBridge()});
+window.addEventListener('offline',()=>mountPersonalPrivacy());
 
-function lockAccess(){personalVerifiedOwner=null;personalConsentOwner=null;accessGranted=false;activeUserId=null;db=structuredClone(defaults);draft={mood:-1,needs:[],relationship:[],note:''};answers=[];document.querySelector('main').hidden=true;document.querySelector('nav.app-nav').hidden=true;app.replaceChildren();const target=new URL('account.html',location.href);target.searchParams.set('next',routePage(page));location.replace(target.href)}
+function lockAccess(){personalVerifiedOwner=null;personalConsentOwner=null;personalSyncStatus='idle';accessGranted=false;activeUserId=null;db=structuredClone(defaults);draft={mood:-1,needs:[],relationship:[],note:''};answers=[];document.querySelector('main').hidden=true;document.querySelector('nav.app-nav').hidden=true;app.replaceChildren();const target=new URL('account.html',location.href);target.searchParams.set('next',routePage(page));location.replace(target.href)}
 async function verifyAccess(){if(accessChecking)return;accessChecking=true;try{let session=JSON.parse(sessionStorage.getItem(pairSessionKey)||'null');if(!session?.access_token||!session?.refresh_token)throw Error('Session');if(session.expires_at<Date.now()+60000){const data=await pairRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token});if(!data.access_token||!data.refresh_token)throw Error('Session');session={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Number(data.expires_in||3600)*1000};sessionStorage.setItem(pairSessionKey,JSON.stringify(session))}const user=await pairRequest('/auth/v1/user','GET',undefined,session.access_token);if(!user?.id||!user.email_confirmed_at||user.is_anonymous)throw Error('Session');if(personalVerifiedOwner!==user.id)personalConsentOwner=null;personalVerifiedOwner=user.id;if(!accessGranted||activeUserId!==user.id){selectLocalUser(user.id);const preferred=user.user_metadata?.preferred_language;if(Object.hasOwn(locales,preferred)){lang=preferred;try{localStorage.setItem(LANGUAGE_KEY,lang)}catch(e){}}accessGranted=true;document.querySelector('main').hidden=false;document.querySelector('nav.app-nav').hidden=false;render();loadHomePair()}queuePersonalBridge()}catch(e){lockAccess()}finally{accessChecking=false}}
 initMobile();installValidation();verifyAccess();window.addEventListener('pageshow',e=>{if(e.persisted){accessGranted=false;document.querySelector('main').hidden=true;document.querySelector('nav.app-nav').hidden=true;verifyAccess()}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')verifyAccess()});setInterval(verifyAccess,60000);
 setInterval(updateHomeClock,1000);window.addEventListener('pageshow',updateHomeClock);document.addEventListener('visibilitychange',updateHomeClock);
