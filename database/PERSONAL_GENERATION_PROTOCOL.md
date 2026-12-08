@@ -16,3 +16,6 @@ Private atomic erase function deployed with no authenticated or anonymous execut
 
 ## Checkpoint 170
 Staged erase UI and RPC request, gated independently and hidden while sync disabled. No public RPC or execute grant created. Consent is revoked before request. Concurrent server acceptance and safe callable wrapper are still mandatory before activation. Active payload deletion does not guarantee deletion of server backups or other device copies.
+
+## Checkpoint 171
+Public RPC wrapper deployed as SECURITY INVOKER with empty search path. Execute revoked from PUBLIC, anon and authenticated; internal private function also remains restricted. Catalog verification confirms both client roles lack wrapper execution and no personal records exist. No new security advisor findings. The wrapper is staged, not callable by application accounts. Dedicated authenticated QA, concurrency and controlled grants still required before activation.
