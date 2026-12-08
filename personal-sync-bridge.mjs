@@ -8,7 +8,20 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
   recover(owner);
   const previous=read(),snapshot=structuredClone(db);
   if(legacy()!==null&&JSON.stringify({...structuredClone(defaults),...JSON.parse(legacy())})!==JSON.stringify(snapshot))throw Error('Concurrent local edit');
-  const state=capture(owner,snapshot,previous?.state);
+  if(previous?.owner&&previous.owner!==owner)throw Error('Wrong owner');
+  let state;
+  if(previous){
+   const key=r=>JSON.stringify([r.kind,r.record_id]);
+   const before=new Map(capture(owner,previous.snapshot).local.map(r=>[key(r),r]));
+   const current=new Map(capture(owner,snapshot).local.map(r=>[key(r),r]));
+   const staged=new Map(previous.state.local.map(r=>[key(r),r]));
+   for(const k of new Set([...before.keys(),...current.keys()])){
+    const a=before.get(k),n=current.get(k);
+    if(JSON.stringify(a)===JSON.stringify(n))continue;
+    if(n)staged.set(k,n);else staged.set(k,{...a,payload:null});
+   }
+   state={...previous.state,local:[...staged.values()]};
+  }else state=capture(owner,snapshot);
   const envelope={owner,snapshot,state,legacy:legacy()};
   storage.setItem(envelopeKey,JSON.stringify(envelope));return envelope;
  }

@@ -3,6 +3,7 @@ const collections=['journal','commitments','sessions','checkins'];
 const key=r=>JSON.stringify([r.kind,r.record_id]);
 const copy=structuredClone;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const canonical=v=>v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canonical).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}';
 function validId(s){return typeof s==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(s)}
 function row(owner,kind,id,payload){if(!validId(id))throw Error('Invalid record ID');return {user_id:owner,kind,record_id:id,payload:copy(payload)}}
 export function capture(owner,db,previous){
@@ -31,7 +32,7 @@ export function transport({api,apiKey,fetcher=fetch,valid}){
   async write(owner,token,w){const r=w.row;if(r.user_id!==owner||!validId(r.record_id))throw Error('Wrong owner or ID');const body={payload:r.payload,revision:r.revision};
    if(w.operation!=='insert'&&w.operation!=='update')throw Error('Invalid operation');
    const a=w.operation==='insert'?await request('','POST',token,{...body,user_id:owner,kind:r.kind,record_id:r.record_id}):await request('?'+[filter('user_id',owner),filter('kind',r.kind),filter('record_id',r.record_id),filter('revision',w.expectedRevision)].join('&'),'PATCH',token,body);
-   if(a.length!==1||a[0].user_id!==owner||key(a[0])!==key(r)||a[0].revision!==r.revision)throw Error('Unconfirmed write');return a[0];
+   if(a.length!==1||a[0].user_id!==owner||key(a[0])!==key(r)||a[0].revision!==r.revision||canonical(a[0].payload)!==canonical(r.payload))throw Error('Unconfirmed write');return a[0];
   }
  };
 }
@@ -46,10 +47,16 @@ export async function sync({owner,token,readState,replaceState,remote,valid}){
   const l=before.local.find(r=>key(r)===k),r=server.find(r=>key(r)===k);
   if(l&&r)conflicts.set(k,{...c,local:copy(l),remote:copy(r),reason:r.payload===null?'deleted-remotely':'concurrent-edit'});
  }
- const pending={...before,conflicts:[...conflicts.values()]};
+ let pending={...before,conflicts:[...conflicts.values()]};
  if(!replaceState(before,pending))return 'changed';
  const confirmed=new Map(server.map(r=>[key(r),r]));
- for(const w of plan.writes){if(conflicts.has(key(w.row)))continue;if(!valid()||!same(readState(),pending))return 'changed';const r=await remote.write(owner,token,w);confirmed.set(key(r),r)}
+ for(const w of plan.writes){if(conflicts.has(key(w.row)))continue;if(!valid()||!same(readState(),pending))return 'changed';const r=await remote.write(owner,token,w);
+  confirmed.set(key(r),r);
+  if(!valid()||!same(readState(),pending))return 'changed';
+  const acknowledged={...pending,base:[...new Map([...pending.base.map(x=>[key(x),x]),[key(r),r]]).values()]};
+  if(!replaceState(pending,acknowledged))return 'changed';
+  pending=acknowledged;
+ }
  if(!valid()||!same(readState(),pending))return 'changed';
  const local=new Map(confirmed);for(const c of conflicts.values()){const r=pending.local.find(r=>key(r)===key(c));if(r)local.set(key(r),r)}
  const after={owner,local:[...local.values()],base:[...confirmed.values()],conflicts:[...conflicts.values()]};

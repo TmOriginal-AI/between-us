@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {createPersonalBridge} from '../personal-sync-bridge.mjs';
+import {capture,sync,transport} from '../personal-sync-client.mjs';
+const owner='a',defaults={checkins:[],tasks:{},journal:[],commitments:[],sessions:[],name:'',mode:'personal'};
+const j=(id,text)=>({id,text,prompt:'free',at:1});
+const row=(id,text,revision=1)=>({user_id:owner,kind:'journal',record_id:id,payload:j(id,text),revision});
+const key=r=>JSON.stringify([r.kind,r.record_id]);
+const db={...structuredClone(defaults),journal:[j('local','original')]};
+const map=new Map(),legacyKey='personal:a',storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+storage.setItem(legacyKey,JSON.stringify(db));
+let server=[row('remote','download')];
+const bridge=createPersonalBridge({storage,legacyKey,defaults,api:'https://example.invalid',apiKey:'mock',valid:()=>true,fetcher:async(url,opts)=>{
+ if(opts.method==='GET')return {ok:true,json:async()=>structuredClone(server)};
+ const body=JSON.parse(opts.body),u=new URL(url);
+ if(opts.method==='POST'){server.push(body);return {ok:true,json:async()=>[body]}}
+ const id=u.searchParams.get('record_id').slice(3),r=server.find(x=>x.record_id===id);Object.assign(r,body);return {ok:true,json:async()=>[r]};
+}});
+bridge.stage(owner,db);assert.equal(await bridge.run(owner,'token'),'synced');
+bridge.stage(owner,db);assert.equal(bridge.read().state.local.find(x=>x.record_id==='remote').payload.text,'download');
+await bridge.run(owner,'token');assert.equal(server.find(x=>x.record_id==='remote').payload.text,'download');
+let merged=bridge.apply(owner);assert.equal(merged.journal.length,2);
+const before=merged.journal.find(x=>x.id==='local');before.text='my change';storage.setItem(legacyKey,JSON.stringify(merged));
+server.find(x=>x.record_id==='local').payload.text='other change';server.find(x=>x.record_id==='local').revision++;
+bridge.stage(owner,merged);assert.equal(await bridge.run(owner,'token'),'conflict');
+bridge.resolve(owner,bridge.read().state.conflicts[0],'remote');
+bridge.stage(owner,merged);assert.equal(await bridge.run(owner,'token'),'synced');assert.equal(bridge.apply(owner).journal.find(x=>x.id==='local').text,'other change');
+let state=capture(owner,{journal:[j('a','A'),j('b','B')]}),remoteRows=[],attempt=0;
+const remote={read:async()=>structuredClone(remoteRows),write:async(o,t,w)=>{if(++attempt===2)throw Error('offline');remoteRows.push(structuredClone(w.row));return w.row}};
+const run=()=>sync({owner,token:'token',remote,valid:()=>true,readState:()=>structuredClone(state),replaceState:(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(state))return false;state=structuredClone(b);return true}});
+await assert.rejects(run(),/offline/);assert.equal(state.base.length,1);assert.equal(await run(),'synced');assert.equal(remoteRows.length,2);
+const bad=transport({api:'https://example.invalid',apiKey:'mock',valid:()=>true,fetcher:async()=>({ok:true,json:async()=>[row('x','altered')]})});
+await assert.rejects(bad.write(owner,'token',{operation:'insert',row:row('x','expected')}),/Unconfirmed write/);
+console.log('PASS personal sync edge cases: unapplied downloads, conflict choice preservation, partial acknowledgement and response integrity');
