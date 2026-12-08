@@ -41,7 +41,11 @@ export async function sync({owner,token,readState,replaceState,remote,valid}){
  const server=await remote.read(owner,token);if(!valid()||!same(readState(),before))return 'changed';
  const plan=planPersonalSync({owner,local:before.local,remote:server,base:before.base});
  const conflicts=new Map(before.conflicts.map(c=>[key(c),c]));
- for(const c of plan.conflicts)if(!conflicts.has(key(c)))conflicts.set(key(c),c);
+ for(const c of plan.conflicts)conflicts.set(key(c),c);
+ for(const [k,c] of conflicts){
+  const l=before.local.find(r=>key(r)===k),r=server.find(r=>key(r)===k);
+  if(l&&r)conflicts.set(k,{...c,local:copy(l),remote:copy(r),reason:r.payload===null?'deleted-remotely':'concurrent-edit'});
+ }
  const pending={...before,conflicts:[...conflicts.values()]};
  if(!replaceState(before,pending))return 'changed';
  const confirmed=new Map(server.map(r=>[key(r),r]));
@@ -50,4 +54,16 @@ export async function sync({owner,token,readState,replaceState,remote,valid}){
  const local=new Map(confirmed);for(const c of conflicts.values()){const r=pending.local.find(r=>key(r)===key(c));if(r)local.set(key(r),r)}
  const after={owner,local:[...local.values()],base:[...confirmed.values()],conflicts:[...conflicts.values()]};
  return replaceState(pending,after)?(conflicts.size?'conflict':'synced'):'changed';
+}
+
+// Explicit resolution against the last displayed conflict; never resurrect a tombstone.
+export function resolveConflict(state,owner,shown,choice){
+ if(state?.owner!==owner||!['local','remote'].includes(choice))throw Error('Invalid resolution');
+ const k=key(shown),c=state.conflicts.find(x=>key(x)===k);
+ if(!c||!same(c,shown)||c.local.user_id!==owner||c.remote.user_id!==owner)throw Error('Stale conflict');
+ const l=state.local.find(x=>key(x)===k),r=state.base.find(x=>key(x)===k);
+ if(!l||!r||!same(l,c.local)||!same(r,c.remote))throw Error('Refresh conflict first');
+ if(choice==='local'&&r.payload===null&&l.payload!==null)throw Error('Deleted record cannot be restored in place');
+ const chosen=choice==='remote'?r:{...l,revision:r.revision};
+ return {...copy(state),local:state.local.map(x=>key(x)===k?copy(chosen):copy(x)),conflicts:state.conflicts.filter(x=>key(x)!==k).map(copy)};
 }

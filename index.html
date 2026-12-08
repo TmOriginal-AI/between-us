@@ -212,7 +212,13 @@ async function queuePersonalBridge(){
   if(!valid())return;
   const bridge=createPersonalBridge({storage:localStorage,legacyKey:KEY+':'+owner,defaults,api:pairAPI,apiKey:pairKey,valid});
   bridge.stage(owner,db);await bridge.run(owner,session.access_token);
-  // Do not replace the active local database until conflict UI and migration acceptance.
+  if(valid()&&page==='settings'){
+   const {mountConflicts}=await import('./personal-sync-conflicts.mjs');
+   if(!valid()||page!=='settings')return;
+   let root=document.getElementById('personal-conflicts');if(!root){root=document.createElement('section');root.id='personal-conflicts';app.append(root)}
+   mountConflicts(root,{owner,conflicts:bridge.read()?.state.conflicts||[],lang,valid:()=>valid()&&page==='settings',onChoose:async(shown,choice)=>{bridge.resolve(owner,shown,choice);/* staged: activation and reconciliation remain disabled */}});
+  }
+  // Keep legacy data intact until atomic activation and acceptance.
  }catch(e){/* preserve the original local data */}finally{personalBridgeBusy=false}
 }
 window.addEventListener('online',()=>queuePersonalBridge());

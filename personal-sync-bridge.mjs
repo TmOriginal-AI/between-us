@@ -1,4 +1,4 @@
-import {capture,sync,transport} from './personal-sync-client.mjs';
+import {capture,sync,transport,resolveConflict} from './personal-sync-client.mjs';
 export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,valid,fetcher=fetch}){
  const envelopeKey=legacyKey+':sync-v2';
  const read=()=>JSON.parse(storage.getItem(envelopeKey)||'null');
@@ -44,5 +44,12 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
   for(const k of ['journal','commitments','sessions','checkins'])result[k].sort((a,b)=>b.at-a.at);
   return result;
  }
- return {stage,run,preview,read};
+ function resolve(owner,shown,choice){
+  if(!valid())throw Error('Session changed');
+  const e=read();if(e?.owner!==owner||legacy()!==e.legacy)throw Error('Local data changed');
+  const state=resolveConflict(e.state,owner,shown,choice);
+  if(!valid())throw Error('Session changed');
+  storage.setItem(envelopeKey,JSON.stringify({...e,state}));return state;
+ }
+ return {stage,run,preview,read,resolve};
 }
