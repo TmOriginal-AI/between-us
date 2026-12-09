@@ -235,6 +235,24 @@ async function mountPersonalPrivacy(){
   mountPrivacy(root,{lang,enabled:PERSONAL_SYNC_ENABLED,consented:personalConsentOwner===owner,online:navigator.onLine,status:personalSyncStatus,valid,showErase:PERSONAL_SYNC_ENABLED,eraseEnabled:PERSONAL_ERASE_ENABLED,resetBlocked:isPersonalResetBlocked(localStorage,KEY+':'+owner),onRecovery:async message=>{
    if(!PERSONAL_SYNC_ENABLED||!valid()||!confirm(message))return;
    try{const {withPersonalLock}=await import('./personal-sync-coordination.mjs');const {setPersonalConsent}=await import('./personal-sync-consent.mjs');const result=await withPersonalLock({locks:navigator.locks,owner,valid,work:async()=>{setPersonalConsent({...consentArgs(owner),allowed:false});personalConsentOwner=null;permitPersonalRecovery({...consentArgs(owner),confirmed:true});return 'allowed'}});if(result!=='allowed')throw Error('Recovery incomplete');personalSyncStatus='idle'}catch(e){personalSyncStatus='error'}mountPersonalPrivacy();
+  },onImport:async message=>{
+   if(!PERSONAL_SYNC_ENABLED||!valid()||!consentStillValid(owner)||!navigator.onLine||personalBridgeBusy)return;
+   const token=JSON.parse(sessionStorage.getItem(pairSessionKey)||'null')?.access_token;
+   const sessionValid=()=>valid()&&consentStillValid(owner)&&navigator.onLine&&!!token&&JSON.parse(sessionStorage.getItem(pairSessionKey)||'null')?.access_token===token;
+   if(!sessionValid())return;
+   personalBridgeBusy=true;
+   let approved=false;
+   try{const {withPersonalLock}=await import('./personal-sync-coordination.mjs');const {createPersonalBridge}=await import('./personal-sync-bridge.mjs');
+    const result=await withPersonalLock({locks:navigator.locks,owner,valid:sessionValid,work:async()=>{
+     if(!sessionValid()||localStorage.getItem(KEY+':'+owner)!==personalLegacySeen)return 'changed';
+     const bridge=createPersonalBridge({storage:localStorage,legacyKey:KEY+':'+owner,defaults,api:pairAPI,apiKey:pairKey,valid:sessionValid,requireGeneration:true});
+     bridge.stage(owner,db);const review=await bridge.reviewInitial(owner,token);
+     if(!sessionValid()||!confirm(message+review.count))return 'cancelled';
+     return bridge.approveInitial(owner,token,review,true);
+    }});
+    approved=result==='approved';if(sessionValid())personalSyncStatus=approved?'idle':'review';
+   }catch(e){if(sessionValid())personalSyncStatus='review'}finally{personalBridgeBusy=false;if(valid())mountPersonalPrivacy()}
+   if(approved&&sessionValid())queuePersonalBridge();
   },onErase:async message=>{
    if(!PERSONAL_SYNC_ENABLED||!PERSONAL_ERASE_ENABLED||!valid()||!navigator.onLine||!confirm(message))return;
    const token=JSON.parse(sessionStorage.getItem(pairSessionKey)||'null')?.access_token;

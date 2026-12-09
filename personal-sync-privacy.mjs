@@ -33,7 +33,17 @@ export const eraseLabels={
  pt:['Apagar dados pessoais da nuvem','O conteúdo pessoal ativo no servidor será apagado. Podem permanecer cópias locais e de segurança. Continuar?'],
  de:['Persönliche Cloud-Daten löschen','Aktive persönliche Inhalte auf dem Server werden gelöscht. Lokale Kopien und Sicherungen können bestehen bleiben. Fortfahren?']
 };
-export function mountPrivacy(root,{lang,enabled,consented,online,status,valid,onConsent,resetBlocked=false,onRecovery,showErase=false,eraseEnabled=false,onErase}){
+export const importLabels={
+ he:['אישור סנכרון ראשוני','להעביר לענן את המידע האישי הקיים במכשיר הזה? מספר הרשומות: ','הסנכרון חסום בעקבות שינוי בגרסת המידע בשרת. המידע המקומי נשמר.'],
+ en:['Approve initial sync','Upload the existing personal data on this device to the cloud? Records: ','Sync is blocked because the server generation changed. Local data is retained.'],
+ ar:['الموافقة على المزامنة الأولى','هل تريد رفع بياناتك الشخصية الموجودة على هذا الجهاز إلى السحابة؟ عدد السجلات: ','المزامنة محظورة بسبب تغيّر إصدار البيانات على الخادم. البيانات المحلية محفوظة.'],
+ ru:['Подтвердить первую синхронизацию','Загрузить личные данные с этого устройства в облако? Записей: ','Синхронизация заблокирована из-за изменения версии на сервере. Локальные данные сохранены.'],
+ es:['Autorizar la sincronización inicial','¿Subir a la nube los datos personales de este dispositivo? Registros: ','La sincronización está bloqueada por un cambio de versión en el servidor. Se conservan los datos locales.'],
+ fr:['Autoriser la première synchronisation','Envoyer les données personnelles de cet appareil dans le cloud ? Nombre de fiches : ','La synchronisation est bloquée suite à un changement de version sur le serveur. Les données locales sont conservées.'],
+ pt:['Autorizar a sincronização inicial','Enviar para a nuvem os dados pessoais deste dispositivo? Registos: ','A sincronização está bloqueada devido a uma alteração da versão no servidor. Os dados locais são mantidos.'],
+ de:['Erste Synchronisierung bestätigen','Persönliche Daten dieses Geräts in die Cloud hochladen? Datensätze: ','Die Synchronisierung ist wegen einer geänderten Serverversion gesperrt. Lokale Daten bleiben erhalten.']
+};
+export function mountPrivacy(root,{lang,enabled,consented,online,status,valid,onConsent,resetBlocked=false,onRecovery,showErase=false,eraseEnabled=false,onErase,onImport}){
  root.replaceChildren();if(!valid())return;
  const L=labels[lang]||labels.en,d=root.ownerDocument;
  root.dir=['he','ar'].includes(lang)?'rtl':'ltr';
@@ -43,6 +53,9 @@ export function mountPrivacy(root,{lang,enabled,consented,online,status,valid,on
  const button=el('button',L[consented?4:3]);button.type='button';button.className='secondary';button.disabled=!enabled||resetBlocked;
  button.addEventListener('click',()=>{if(enabled&&!resetBlocked&&valid())onConsent(!consented)});
  root.append(button,el('p',L[11]));
+ const I=importLabels[lang]||importLabels.en;
+ if(enabled&&consented&&status==='blocked')root.append(el('p',I[2]));
+ if(enabled&&consented&&status==='review'&&!resetBlocked){const review=el('button',I[0]);review.type='button';review.className='secondary';review.disabled=!online;review.addEventListener('click',()=>{if(online&&valid())onImport?.(I[1])});root.append(review)}
  if(showErase){const E=eraseLabels[lang]||eraseLabels.en;const erase=el('button',E[0]);erase.type='button';erase.className='secondary';erase.disabled=!enabled||!eraseEnabled||!online;erase.addEventListener('click',()=>{if(enabled&&eraseEnabled&&online&&valid())onErase?.(E[1])});root.append(erase)}
  if(resetBlocked){const R=recoveryLabels[lang]||recoveryLabels.en;root.append(el('p',R[0]));const recovery=el('button',R[1]);recovery.type='button';recovery.className='secondary';recovery.disabled=!enabled;recovery.addEventListener('click',()=>{if(enabled&&valid())onRecovery?.(R[2])});root.append(recovery)}
 }

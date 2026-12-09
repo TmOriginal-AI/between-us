@@ -34,3 +34,6 @@ Staged erase transport retries once only for confirmed 40P01 rollback with the s
 
 ## Checkpoint 176
 Staged explicit initial import review/approval bridge methods. Approval binds the exact reviewed local snapshot, verified owner and initial server generation 1; changed snapshot or later generation rejects approval. No network write occurs during approval. Existing stale bindings cannot be reset by this method. Localized UI wiring, default preference and recovery handling, real authenticated QA remain pending. Production flags remain false.
+
+## Checkpoint 177
+Staged initial import UI in eight languages. Settings review button requires consent, online session and owner lock; review count is shown in explicit confirmation before snapshot-bound approval. Later generations remain blocked and local data retained. No production activation. Mock DOM tests added; real translation review, browser interaction with enabled flags and authenticated QA remain pending.
