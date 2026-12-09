@@ -37,3 +37,6 @@ Staged explicit initial import review/approval bridge methods. Approval binds th
 
 ## Checkpoint 177
 Staged initial import UI in eight languages. Settings review button requires consent, online session and owner lock; review count is shown in explicit confirmation before snapshot-bound approval. Later generations remain blocked and local data retained. No production activation. Mock DOM tests added; real translation review, browser interaction with enabled flags and authenticated QA remain pending.
+
+## Checkpoint 178
+Added isolated Chromium app-level initial import test at 390/1280 px. Only intercepted HTML enables sync; external requests are blocked or mocked. Tests cancellation, eight-language reload, consent and actual staged approval with synthetic rows. Production flag unchanged. QA pending; physical devices, authenticated REST and recovery remain open.
