@@ -21,3 +21,21 @@ assert.equal(await bridge.run('a','mock'),'blocked');assert.equal(writes,0);asse
 assert.equal(bridge.read().state.local[0].payload.text,'synthetic');
 assert.equal(bridge.read().generationBinding.generation,1);
 console.log('PASS personal generation bridge: initial review, persisted binding, stale-device block and local data preservation');
+
+map.delete(key);generation=1;bridge.stage('a',local);
+const review=await bridge.reviewInitial('a','mock');
+assert.equal(review.count,1);
+await assert.rejects(bridge.approveInitial('a','mock',review,false),/Explicit/);
+assert.equal(writes,0);
+generation=2;
+await assert.rejects(bridge.approveInitial('a','mock',review,true),/unavailable/);
+generation=1;
+bridge.stage('a',{...local,journal:[{...local.journal[0],text:'changed'}]});
+await assert.rejects(bridge.approveInitial('a','mock',review,true),/Review changed/);
+const revised=await bridge.reviewInitial('a','mock');
+assert.equal(await bridge.approveInitial('a','mock',revised,true),'approved');
+assert.equal(writes,0);
+assert.equal(await bridge.run('a','mock'),'synced');
+assert.equal(writes,1);
+assert.equal(bridge.read().generationBinding.generation,1);
+console.log('PASS explicit initial import approval: snapshot binding, stale generation denial and no upload before approval');

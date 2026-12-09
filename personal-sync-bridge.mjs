@@ -29,6 +29,24 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
   const envelope={owner,snapshot,state,legacy:legacy(),...(previous?.generationBinding?{generationBinding:previous.generationBinding}:{})};
   storage.setItem(envelopeKey,JSON.stringify(envelope));return envelope;
  }
+ // Review is bound to the exact staged snapshot and initial server generation.
+ async function reviewInitial(owner,token){
+  guard();const e=read();
+  if(!requireGeneration||!valid()||e?.owner!==owner||e.generationBinding||e.state.base.length||e.state.conflicts.length||legacy()!==e.legacy)throw Error('Initial review unavailable');
+  const raw=JSON.stringify(e);
+  const server=await transport({api,apiKey,fetcher,valid}).readGeneration(owner,token);
+  if(!valid()||JSON.stringify(read())!==raw||legacy()!==e.legacy||server.generation!==1)throw Error('Initial review unavailable');
+  return {owner,generation:1,snapshot:raw,count:e.state.local.filter(r=>r.payload!==null).length};
+ }
+ async function approveInitial(owner,token,review,confirmed){
+  guard();
+  if(confirmed!==true||!valid()||review?.owner!==owner)throw Error('Explicit initial approval required');
+  const fresh=await reviewInitial(owner,token);
+  if(!valid()||JSON.stringify(fresh)!==JSON.stringify(review)||JSON.stringify(read())!==fresh.snapshot||isPersonalResetBlocked(storage,legacyKey))throw Error('Review changed');
+  const e=read();
+  storage.setItem(envelopeKey,JSON.stringify({...e,generationBinding:{owner,generation:1}}));
+  return 'approved';
+ }
  async function run(owner,token){
   guard();
   if(!valid())throw Error('Session changed');
@@ -114,5 +132,5 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
   if(current===after){next.legacy=after;next.snapshot=JSON.parse(after)}
   storage.setItem(envelopeKey,JSON.stringify(next));
  }
- return {stage,run,preview,read,resolve,apply,recover};
+ return {stage,run,preview,read,resolve,apply,recover,reviewInitial,approveInitial};
 }

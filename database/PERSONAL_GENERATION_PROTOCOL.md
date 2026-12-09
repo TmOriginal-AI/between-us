@@ -31,3 +31,6 @@ Expanded isolated PostgreSQL concurrency suite to cover write-before-erase order
 
 ## Checkpoint 175
 Staged erase transport retries once only for confirmed 40P01 rollback with the same expected generation and still-valid session. Never retries 40001 or uncertain network outcomes. This is erase RPC retry, not automatic replay of general sync writes. Production flags and permissions remain restricted. QA pending.
+
+## Checkpoint 176
+Staged explicit initial import review/approval bridge methods. Approval binds the exact reviewed local snapshot, verified owner and initial server generation 1; changed snapshot or later generation rejects approval. No network write occurs during approval. Existing stale bindings cannot be reset by this method. Localized UI wiring, default preference and recovery handling, real authenticated QA remain pending. Production flags remain false.
