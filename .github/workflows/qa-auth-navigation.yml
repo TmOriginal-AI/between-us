@@ -11,6 +11,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+      - run: node tests/offline-access.test.mjs
       - run: node tests/personal-sync-core.test.mjs
       - run: node tests/personal-sync-client.test.mjs
       - run: node tests/personal-sync-bridge.test.mjs
@@ -219,6 +220,24 @@ jobs:
               await page.locator('#jtext').waitFor();
               assert.equal(await journalEntry.count(),0);
               console.log('PASS journal creation, persistence and deletion (mock)',width);
+              await ctx.setOffline(true);
+              try{
+                await page.evaluate(()=>verifyAccess());
+                assert.equal(await page.locator('nav.app-nav:visible').count(),1);
+                await page.locator('#jtext').fill('QA offline journal');
+                await page.locator('form:has(#jtext) button').click();
+                await page.getByText('QA offline journal',{exact:true}).waitFor();
+                await page.evaluate(()=>verifyAccess());
+                assert.equal(await page.locator('nav.app-nav:visible').count(),1);
+              }finally{await ctx.setOffline(false);}
+              await page.evaluate(()=>verifyAccess());
+              await page.reload();
+              await page.getByText('QA offline journal',{exact:true}).waitFor();
+              const offlineEntry=page.locator('.entry').filter({hasText:'QA offline journal'});
+              page.once('dialog',d=>d.accept());
+              await offlineEntry.locator('button.danger').click();
+              await offlineEntry.waitFor({state:'detached'});
+              console.log('PASS verified open personal session offline journal and reconnect (mock)',width);
               await page.goto('http://localhost:8765/index.html?page=actions');
               await page.getByText('QA private account A',{exact:true}).waitFor();
               await page.goto('http://localhost:8765/index.html');
