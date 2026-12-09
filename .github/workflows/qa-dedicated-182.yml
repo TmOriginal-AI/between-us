@@ -1,0 +1,30 @@
+name: Dedicated authenticated QA 182
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-dedicated-182.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dedicated-personal-qa
+  cancel-in-progress: false
+jobs:
+  acceptance:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Real authenticated sync recovery and write isolation
+        env:
+          PERSONAL_QA_CONFIRM: DISPOSABLE_QA_ONLY
+          PERSONAL_QA_PASSWORD_A: ${{ secrets.PERSONAL_QA_PASSWORD_A }}
+          PERSONAL_QA_PASSWORD_B: ${{ secrets.PERSONAL_QA_PASSWORD_B }}
+        run: node tests/personal-sync-qa-recovery-login.mjs
