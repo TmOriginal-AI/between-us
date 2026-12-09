@@ -19,6 +19,7 @@ jobs:
       - run: node tests/personal-sync-integration.test.mjs
       - run: node tests/personal-sync-edge.test.mjs
       - run: node tests/personal-sync-release.test.mjs
+      - run: node tests/personal-sync-qa-gate.test.mjs
       - run: node tests/personal-sync-privacy.test.mjs
       - run: node tests/personal-sync-coordination.test.mjs
       - run: node tests/personal-sync-live.test.mjs
