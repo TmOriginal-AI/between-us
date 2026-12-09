@@ -25,3 +25,6 @@ Rollback-only database test passed: authenticated role cannot execute staged wra
 
 ## Checkpoint 173
 Added isolated PostgreSQL CI concurrency test with synthetic users and the repository's deployed SQL snapshots. Tests erase holding the transaction owner lock against a competing stale insert and checks owner isolation. No production data or permissions changed. This does not yet cover the reverse order, concurrent UPDATE deadlock/retry, authenticated REST or physical devices. QA pending.
+
+## Checkpoint 174
+Expanded isolated PostgreSQL concurrency suite to cover write-before-erase ordering and a row-lock/owner-lock conflict between UPDATE and erasure. Either deadlock victim is permitted; if erasure loses, test retries at the unchanged generation and checks that no active owner payload remains, while the other owner is unaffected. This is an explicit test of transaction rollback and retry, not a production retry implementation. No production schema, permissions or data changed. QA pending; actual authenticated REST acceptance and physical-device testing remain open.
