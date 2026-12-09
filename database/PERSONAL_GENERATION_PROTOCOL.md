@@ -28,3 +28,6 @@ Added isolated PostgreSQL CI concurrency test with synthetic users and the repos
 
 ## Checkpoint 174
 Expanded isolated PostgreSQL concurrency suite to cover write-before-erase ordering and a row-lock/owner-lock conflict between UPDATE and erasure. Either deadlock victim is permitted; if erasure loses, test retries at the unchanged generation and checks that no active owner payload remains, while the other owner is unaffected. This is an explicit test of transaction rollback and retry, not a production retry implementation. No production schema, permissions or data changed. QA pending; actual authenticated REST acceptance and physical-device testing remain open.
+
+## Checkpoint 175
+Staged erase transport retries once only for confirmed 40P01 rollback with the same expected generation and still-valid session. Never retries 40001 or uncertain network outcomes. This is erase RPC retry, not automatic replay of general sync writes. Production flags and permissions remain restricted. QA pending.

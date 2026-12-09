@@ -15,3 +15,18 @@ mountPrivacy(root,opt);assert.equal(root.children[5].disabled,true);root.childre
 mountPrivacy(root,{...opt,eraseEnabled:true});root.children[5].click();assert.equal(clicks,1);
 mountPrivacy(root,{...opt,eraseEnabled:true,online:false});root.children[5].click();assert.equal(clicks,1);
 console.log('PASS staged atomic erase UI and transport: explicit confirmation, disabled gate, offline guard and response validation');
+
+let attempts=0;
+const deadlock=()=>({ok:false,status:500,json:async()=>({code:'40P01'})});
+const success=()=>({ok:true,json:async()=>[{generation:3,erased_count:1}]});
+const retry=await requestAtomicErase({...args,fetcher:async(url,opt)=>{attempts++;assert.equal(JSON.parse(opt.body).expected_generation,2);return attempts===1?deadlock():success()}});
+assert.equal(attempts,2);assert.equal(retry.generation,3);
+attempts=0;
+await assert.rejects(requestAtomicErase({...args,fetcher:async()=>{attempts++;return deadlock()}}),/HTTP 500/);assert.equal(attempts,2);
+attempts=0;
+await assert.rejects(requestAtomicErase({...args,fetcher:async()=>{attempts++;return {ok:false,status:409,json:async()=>({code:'40001'})}}}),/HTTP 409/);assert.equal(attempts,1);
+attempts=0;
+await assert.rejects(requestAtomicErase({...args,fetcher:async()=>{attempts++;throw Error('network timeout')}}),/timeout/);assert.equal(attempts,1);
+let alive=true;attempts=0;
+await assert.rejects(requestAtomicErase({...args,valid:()=>alive,fetcher:async()=>{attempts++;alive=false;return deadlock()}}),/HTTP 500/);assert.equal(attempts,1);
+console.log('PASS atomic erase bounded deadlock retry: unchanged generation, no retry on stale or uncertain outcome, session guard');
