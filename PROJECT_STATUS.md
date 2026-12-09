@@ -1,5 +1,5 @@
 # BETWEEN US | Project status and handoff
-Updated: 2026-12-07. Application version: 0.10.6.
+Updated: 2026-12-09. Application version: 0.10.6.
 Repository: https://github.com/TmOriginal-AI/between-us
 Live app: https://tmoriginal-ai.github.io/between-us/
 QA: https://github.com/TmOriginal-AI/between-us/actions
@@ -222,3 +222,8 @@ Read this file and current repository code. Verify latest QA run before making c
 - Runs 170–174 passed 195, 195, 196, 197 and 199 PASS markers, respectively, no logged warnings/errors. Restricted erase RPC deployed; rollback-only role isolation and live unauthenticated denial passed. Isolated PostgreSQL concurrency tests passed both insertion orders and UPDATE/erase conflict with transaction retry.
 - Run 175 stages one bounded automatic retry of the erase RPC only after explicit PostgreSQL deadlock rollback (40P01), with unchanged expected generation and session guard. No retry on stale generation, unknown outcome, timeout or authorization failure. QA pending. No production grants or data changes.
 - Release HOLD: dedicated authenticated REST acceptance, reviewed initial import and generation rebind, safe controlled RPC grants, physical-device checks, local/cloud reset integration and retention policy remain open. Version 0.10.6, 8/9 complete. Next regular checkpoint 180 if needed.
+
+## Checkpoint 180 (prepared before QA run 180)
+- Run 178: https://github.com/TmOriginal-AI/between-us/actions/runs/48261450271 - success, isolated enabled-browser import checks. Runs 176–177 staged snapshot-bound approval and localized controls.
+- Run 179: https://github.com/TmOriginal-AI/between-us/actions/runs/48266789419 - success, 281 log lines containing PASS (not independent test count), all 31 steps successful; no GitHub warning/error annotations, internal punycode deprecation remains. Dedicated authenticated REST explicitly not executed. Manual disposable-account acceptance script added but not run.
+- Run 180 adds offline fail-closed checks for the manual acceptance script; outcome pending. No real credentials, data or grants changed. Version 0.10.6; 8/9 corrective items; release HOLD. Dedicated authenticated acceptance, generation rebind, controlled RPC grants, physical devices, local/cloud reset and retention remain open. Next checkpoint 185.

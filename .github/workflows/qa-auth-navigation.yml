@@ -22,6 +22,7 @@ jobs:
       - run: node tests/personal-sync-privacy.test.mjs
       - run: node tests/personal-sync-coordination.test.mjs
       - run: node tests/personal-sync-live.test.mjs
+      - run: node tests/personal-sync-acceptance-guard.test.mjs
       - run: node tests/personal-sync-retention.test.mjs
       - run: node tests/personal-sync-consent.test.mjs
       - run: node tests/personal-sync-readiness.test.mjs
