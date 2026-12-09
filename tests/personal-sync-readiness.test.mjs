@@ -10,7 +10,10 @@ for(const name of modules){
  await import('../'+path);
 }
 assert.match(html,/const PERSONAL_SYNC_ENABLED=false;/);
-assert.match(html,/if\(!PERSONAL_SYNC_ENABLED\|\|!accessGranted/);
+assert.match(html,/if\(!personalSyncEnabled\(\)\|\|!accessGranted/);
+assert.match(html,/accessGranted===true&&activeUserId===personalVerifiedOwner&&QA_PERSONAL_SYNC_OWNERS\.includes\(personalVerifiedOwner\)/);
+assert.ok(workflow.includes('node tests/personal-sync-qa-gate.test.mjs'));
+assert.match(html,/const PERSONAL_ERASE_ENABLED=false;/);
 assert.match(html,/consentStillValid\(owner\)/);
 assert.match(html,/withPersonalLock\(\{locks:navigator\.locks,owner,valid/);
 assert.match(html,/if\(!user\?\.id\|\|!user\.email_confirmed_at\|\|user\.is_anonymous\)throw/);
