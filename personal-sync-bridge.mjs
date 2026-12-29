@@ -25,7 +25,13 @@ export function createPersonalBridge({storage,legacyKey,defaults,api,apiKey,vali
     if(n)staged.set(k,n);else staged.set(k,{...a,payload:null});
    }
    state={...previous.state,local:[...staged.values()]};
-  }else state=capture(owner,snapshot);
+  }else {
+   state=capture(owner,snapshot);
+   // A genuinely fresh device has not made a user preference choice.
+   // Do not upload implicit defaults or treat them as competing edits.
+   if(legacy()===null&&JSON.stringify(snapshot)===JSON.stringify(defaults))
+    state={...state,local:state.local.filter(r=>r.kind!=='preferences')};
+  }
   const envelope={owner,snapshot,state,legacy:legacy(),...(previous?.generationBinding?{generationBinding:previous.generationBinding}:{})};
   storage.setItem(envelopeKey,JSON.stringify(envelope));return envelope;
  }

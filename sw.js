@@ -1,4 +1,5 @@
 'use strict';
+// QA patch: refresh precached modules on update for fresh-device preference restoration.
 const CACHE='between-us-shell-0.10.6',PREFIX='between-us-shell-';
 const scope=new URL(self.registration.scope);
 const shell=new URL('index.html',scope).href;
